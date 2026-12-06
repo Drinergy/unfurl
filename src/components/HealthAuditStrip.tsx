@@ -348,24 +348,9 @@ export function HealthAuditStrip({
 
           {/* Bounded scrollable results so Meta Editor stays visible */}
           <div className="max-h-72 overflow-y-auto px-4 py-3">
-            {activeFilter === "pass" ? (
-              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                {sortedItems.map((item) => (
-                  <div
-                    key={item.id}
-                    title={item.message}
-                    className="flex items-center gap-2 rounded-lg border border-[#E4E4E7] bg-[#FAFAFA]/60 px-2.5 py-1.5 text-xs dark:border-zinc-800 dark:bg-zinc-950/40"
-                  >
-                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                    <span className="truncate font-medium text-[#09090B] dark:text-[#FAFAFA]">
-                      {item.label}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ) : sortedItems.length === 0 ? (
+            {sortedItems.length === 0 ? (
               <div className="py-4 text-center text-xs text-zinc-500">
-                No issues found in this filter.
+                No items found in this filter.
               </div>
             ) : (
               <ul className="divide-y divide-[#E4E4E7] dark:divide-zinc-800">
