@@ -1,37 +1,48 @@
 import { auditMetadata } from "./audit";
-import type { AnalyzeResponse, ImageHealth, UnfurlMetadata } from "./types";
+import type { AnalyzeResponse, ImageHealth, LlmsTxtHealth, UnfurlMetadata } from "./types";
 
 export const SAMPLE_CHIPS = [
-  { label: "stripe.com", url: "https://stripe.com" },
-  { label: "linear.app", url: "https://linear.app" },
-  { label: "github.com", url: "https://github.com" },
+  { label: "karlroque.netlify.app", url: "https://karlroque.netlify.app" },
+  { label: "sixovereight.com", url: "https://sixovereight.com" },
+  { label: "loveyourselftoo.ph", url: "https://loveyourselftoo.ph" },
 ] as const;
 
 const DEFAULT_SAMPLE_META: UnfurlMetadata = {
-  sourceUrl: "https://stripe.com",
-  title: "Stripe | Financial Infrastructure to Grow Your Revenue",
+  sourceUrl: "https://karlroque.netlify.app",
+  title: "Karl Roque — Full-Stack Engineer & Product Builder",
   description:
-    "Stripe powers online and in-person payment processing and financial solutions for businesses of all sizes. Accept payments, send payouts, and automate financial processes.",
-  ogTitle: "Stripe | Financial Infrastructure to Grow Your Revenue",
+    "Portfolio of Karl Roque — building fast, thoughtful web applications, developer tools, and production software at Six Over Eight Technologies.",
+  ogTitle: "Karl Roque — Full-Stack Engineer & Product Builder",
   ogDescription:
-    "Stripe powers online and in-person payment processing and financial solutions for businesses of all sizes.",
-  ogImage: "/api/og?title=Stripe+%7C+Financial+Infrastructure&subtitle=Online+and+in-person+payment+processing+for+businesses+of+all+sizes.&domain=stripe.com&template=saas&theme=light",
-  ogImageRaw: "https://stripe.com/img/v3/home/social.png",
-  ogImageAlt: "Stripe financial infrastructure social preview",
+    "Building fast, thoughtful web applications, developer tools, and production software at Six Over Eight Technologies.",
+  ogImage:
+    "/api/v1/og?title=Karl+Roque+%E2%80%94+Full-Stack+Engineer&subtitle=Building+fast%2C+thoughtful+web+applications+and+developer+tools.&domain=karlroque.netlify.app&template=saas&theme=light",
+  ogImageRaw: "https://karlroque.netlify.app/og.png",
+  ogImageAlt: "Karl Roque portfolio Open Graph card",
   ogImageWidth: 1200,
   ogImageHeight: 630,
-  ogUrl: "https://stripe.com/",
-  ogSiteName: "Stripe",
+  ogUrl: "https://karlroque.netlify.app/",
+  ogSiteName: "Karl Roque",
   ogType: "website",
   twitterCard: "summary_large_image",
-  twitterTitle: "Stripe | Financial Infrastructure to Grow Your Revenue",
+  twitterTitle: "Karl Roque — Full-Stack Engineer & Product Builder",
   twitterDescription:
-    "Stripe powers online and in-person payment processing and financial solutions for businesses of all sizes.",
+    "Building fast, thoughtful web applications, developer tools, and production software at Six Over Eight Technologies.",
   twitterImage: "",
-  twitterSite: "@stripe",
-  canonicalUrl: "https://stripe.com/",
+  twitterSite: "",
+  canonicalUrl: "https://karlroque.netlify.app/",
   faviconUrl: "",
   themeColor: "#09090B",
+  lang: "en",
+  robots: "index, follow",
+  author: "Karl Roque",
+  jsonLdTypes: ["Person", "WebSite"],
+};
+
+const DEFAULT_SAMPLE_LLMS_TXT: LlmsTxtHealth = {
+  checked: true,
+  exists: true,
+  url: "https://karlroque.netlify.app/llms.txt",
 };
 
 const DEFAULT_SAMPLE_IMAGE_HEALTH: ImageHealth = {
@@ -52,5 +63,6 @@ export const DEFAULT_SAMPLE_RESPONSE: AnalyzeResponse = {
   finalUrl: DEFAULT_SAMPLE_META.sourceUrl,
   meta: DEFAULT_SAMPLE_META,
   imageHealth: DEFAULT_SAMPLE_IMAGE_HEALTH,
-  audit: auditMetadata(DEFAULT_SAMPLE_META, DEFAULT_SAMPLE_IMAGE_HEALTH),
+  llmsTxt: DEFAULT_SAMPLE_LLMS_TXT,
+  audit: auditMetadata(DEFAULT_SAMPLE_META, DEFAULT_SAMPLE_IMAGE_HEALTH, DEFAULT_SAMPLE_LLMS_TXT),
 };

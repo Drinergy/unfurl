@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { POST as analyzePost } from "./analyze/route";
-import { GET as ogGet } from "./og/route";
+import { POST as analyzePost } from "./v1/analyze/route";
+import { GET as ogGet } from "./v1/og/route";
 
-describe("POST /api/analyze route", () => {
+describe("POST /api/v1/analyze route", () => {
   it("returns 400 on invalid JSON", async () => {
-    const req = new Request("http://localhost:3000/api/analyze", {
+    const req = new Request("http://localhost:3000/api/v1/analyze", {
       method: "POST",
       headers: { "content-type": "application/json", "x-forwarded-for": "198.51.100.10" },
       body: "{bad-json",
@@ -15,7 +15,7 @@ describe("POST /api/analyze route", () => {
   });
 
   it("returns 413 when request body exceeds 2 MB", async () => {
-    const req = new Request("http://localhost:3000/api/analyze", {
+    const req = new Request("http://localhost:3000/api/v1/analyze", {
       method: "POST",
       headers: {
         "content-type": "application/json",
@@ -30,7 +30,7 @@ describe("POST /api/analyze route", () => {
   });
 
   it("parses and audits raw HTML in localhost mode", async () => {
-    const req = new Request("http://localhost:3000/api/analyze", {
+    const req = new Request("http://localhost:3000/api/v1/analyze", {
       method: "POST",
       headers: { "content-type": "application/json", "x-forwarded-for": "198.51.100.12" },
       body: JSON.stringify({
@@ -47,10 +47,10 @@ describe("POST /api/analyze route", () => {
   });
 });
 
-describe("GET /api/og route", () => {
+describe("GET /api/v1/og route", () => {
   it("renders a 1200x630 PNG with 24h CDN cache headers", async () => {
     const req = new Request(
-      "http://localhost:3000/api/og?title=Unfurl+Test&template=minimalist&theme=dark",
+      "http://localhost:3000/api/v1/og?title=Unfurl+Test&template=minimalist&theme=dark",
       {
         headers: { "x-forwarded-for": "198.51.100.20" },
       }

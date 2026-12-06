@@ -36,8 +36,43 @@ function normalizeTwitterCard(raw: string): TwitterCardType {
   return "";
 }
 
+function extractJsonLdTypes($: cheerio.CheerioAPI): string[] {
+  const types = new Set<string>();
+
+  const collect = (node: unknown) => {
+    if (!node || typeof node !== "object") return;
+    if (Array.isArray(node)) {
+      for (const item of node) collect(item);
+      return;
+    }
+    const rec = node as Record<string, unknown>;
+    if (typeof rec["@type"] === "string" && rec["@type"].trim()) {
+      types.add(rec["@type"].trim());
+    } else if (Array.isArray(rec["@type"])) {
+      for (const t of rec["@type"]) {
+        if (typeof t === "string" && t.trim()) types.add(t.trim());
+      }
+    }
+    if (Array.isArray(rec["@graph"])) {
+      collect(rec["@graph"]);
+    }
+  };
+
+  $('script[type="application/ld+json"]').each((_, el) => {
+    const raw = $(el).text().trim();
+    if (!raw) return;
+    try {
+      collect(JSON.parse(raw));
+    } catch {
+      // Ignore malformed JSON-LD blocks
+    }
+  });
+
+  return Array.from(types);
+}
+
 /**
- * Extracts Open Graph, Twitter Card, and standard HTML metadata from raw HTML.
+ * Extracts Open Graph, Twitter Card, GEO, and standard HTML metadata from raw HTML.
  */
 export function parseMetadataFromHtml(html: string, sourceUrl = ""): UnfurlMetadata {
   const $ = cheerio.load(html);
@@ -100,6 +135,10 @@ export function parseMetadataFromHtml(html: string, sourceUrl = ""): UnfurlMetad
       .attr("href")
   );
   const themeColor = getMeta(['meta[name="theme-color"]']);
+  const lang = cleanText($("html").first().attr("lang"));
+  const robots = getMeta(['meta[name="robots"]', 'meta[name="Robots"]']);
+  const author = getMeta(['meta[name="author"]', 'meta[property="article:author"]']);
+  const jsonLdTypes = extractJsonLdTypes($);
 
   return {
     sourceUrl,
@@ -123,5 +162,9 @@ export function parseMetadataFromHtml(html: string, sourceUrl = ""): UnfurlMetad
     canonicalUrl: resolveMaybeRelative(canonicalRaw, sourceUrl),
     faviconUrl: resolveMaybeRelative(faviconRaw, sourceUrl),
     themeColor,
+    lang,
+    robots,
+    author,
+    jsonLdTypes,
   };
 }

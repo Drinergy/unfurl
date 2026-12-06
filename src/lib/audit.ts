@@ -1,4 +1,4 @@
-import type { AuditItem, AuditResult, ImageHealth, UnfurlMetadata } from "./types";
+import type { AuditItem, AuditResult, ImageHealth, LlmsTxtHealth, UnfurlMetadata } from "./types";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5MB
 
@@ -11,7 +11,11 @@ export function formatBytes(bytes: number): string {
 /**
  * Pure audit engine used both server-side (/api/analyze) and client-side (live editor re-audit).
  */
-export function auditMetadata(meta: UnfurlMetadata, imageHealth?: ImageHealth): AuditResult {
+export function auditMetadata(
+  meta: UnfurlMetadata,
+  imageHealth?: ImageHealth,
+  llmsTxt?: LlmsTxtHealth
+): AuditResult {
   const items: AuditItem[] = [];
 
   // 1. Missing Core Tags
@@ -301,6 +305,86 @@ export function auditMetadata(meta: UnfurlMetadata, imageHealth?: ImageHealth): 
       message: 'Missing <link rel="canonical"> — add one to consolidate search engine ranking.',
       field: "canonicalUrl",
     });
+  }
+
+  // 5. GEO / AI Readiness
+  if (meta.jsonLdTypes.length > 0) {
+    items.push({
+      id: "geo-jsonld",
+      category: "GEO / AI Readiness",
+      status: "pass",
+      label: "JSON-LD structured data",
+      message: `Found Schema.org JSON-LD (${meta.jsonLdTypes.slice(0, 4).join(", ")}) for AI entity understanding.`,
+    });
+  } else {
+    items.push({
+      id: "geo-jsonld",
+      category: "GEO / AI Readiness",
+      status: "warn",
+      label: "JSON-LD structured data",
+      message:
+        'Missing <script type="application/ld+json"> — add Schema.org JSON-LD (WebSite, Organization, or Article) so AI search engines cite your page accurately.',
+    });
+  }
+
+  const robotsLower = meta.robots.toLowerCase();
+  if (robotsLower.includes("noindex") || robotsLower.includes("noai")) {
+    items.push({
+      id: "geo-robots",
+      category: "GEO / AI Readiness",
+      status: "error",
+      label: "AI & search indexing",
+      message: `meta robots is "${meta.robots}" — this blocks search and generative AI engines from indexing this page.`,
+    });
+  } else {
+    items.push({
+      id: "geo-robots",
+      category: "GEO / AI Readiness",
+      status: "pass",
+      label: "AI & search indexing",
+      message: meta.robots
+        ? `meta robots allows indexing ("${meta.robots}").`
+        : "No noindex/noai directive blocking search or AI crawlers.",
+    });
+  }
+
+  if (meta.lang.trim()) {
+    items.push({
+      id: "geo-lang",
+      category: "GEO / AI Readiness",
+      status: "pass",
+      label: "Document language",
+      message: `<html lang="${meta.lang}"> declared for accurate locale indexing.`,
+    });
+  } else {
+    items.push({
+      id: "geo-lang",
+      category: "GEO / AI Readiness",
+      status: "warn",
+      label: "Document language",
+      message: 'Missing <html lang="en"> attribute — declare your page language for search and AI models.',
+    });
+  }
+
+  if (llmsTxt && llmsTxt.checked) {
+    if (llmsTxt.exists) {
+      items.push({
+        id: "geo-llms-txt",
+        category: "GEO / AI Readiness",
+        status: "pass",
+        label: "/llms.txt",
+        message: "Found /llms.txt — AI agents and answer engines can read your site summary directly.",
+      });
+    } else {
+      items.push({
+        id: "geo-llms-txt",
+        category: "GEO / AI Readiness",
+        status: "warn",
+        label: "/llms.txt",
+        message:
+          "No /llms.txt file found at site root — consider adding one to guide AI crawlers (GEO best practice).",
+      });
+    }
   }
 
   // Score calculation: start at 100, deduct 12 per error and 4 per warning, clamped [0, 100]

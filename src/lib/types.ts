@@ -22,6 +22,17 @@ export interface UnfurlMetadata {
   canonicalUrl: string;
   faviconUrl: string;
   themeColor: string;
+  // GEO / AI Readiness signals
+  lang: string;
+  robots: string;
+  author: string;
+  jsonLdTypes: string[];
+}
+
+export interface LlmsTxtHealth {
+  checked: boolean;
+  exists: boolean;
+  url: string;
 }
 
 export interface ImageHealth {
@@ -43,7 +54,8 @@ export type AuditCategory =
   | "Missing Core Tags"
   | "Character Limits"
   | "Image Health"
-  | "Platform Fallbacks";
+  | "Platform Fallbacks"
+  | "GEO / AI Readiness";
 
 export interface AuditItem {
   id: string;
@@ -69,6 +81,7 @@ export interface AnalyzeResponse {
   finalUrl: string;
   meta: UnfurlMetadata;
   imageHealth: ImageHealth;
+  llmsTxt?: LlmsTxtHealth;
   audit: AuditResult;
 }
 

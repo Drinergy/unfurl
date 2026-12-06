@@ -68,5 +68,5 @@ export function buildOgImagePath(state: OgBuilderState): string {
   if (state.logo.trim()) {
     params.set("logo", state.logo.trim().slice(0, 500));
   }
-  return `/api/og?${params.toString()}`;
+  return `/api/v1/og?${params.toString()}`;
 }

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { applyQuickFixes, auditMetadata } from "./audit";
-import { generateHtmlMetaTags, generateNextJsMetadata } from "./exporters";
+import {
+  generateAiFixPrompt,
+  generateHtmlMetaTags,
+  generateNextJsMetadata,
+} from "./exporters";
 import { checkOgImageHealth, sniffImageDimensions } from "./image-health";
 import { parseOgParams, buildOgImagePath } from "./og";
 import { parseMetadataFromHtml } from "./parser";
@@ -109,6 +113,33 @@ describe("Code exporters", () => {
     expect(nextCode).toContain('import type { Metadata } from "next";');
     expect(nextCode).toContain('title: "Tom & Jerry\'s \\"Best\\" <Script>"');
   });
+
+  it("generates a direct AI fix prompt with live-to-target diffs, OG issues, and GEO templates", () => {
+    const baseline = parseMetadataFromHtml(
+      `<head><title>Karl Roque</title><meta name="description" content="Full-stack engineer building developer tools and web apps." /></head>`,
+      "https://karlroque.netlify.app"
+    );
+    const { nextMeta } = applyQuickFixes(baseline);
+    const audit = auditMetadata(nextMeta, undefined, {
+      checked: true,
+      exists: false,
+      url: "https://karlroque.netlify.app/llms.txt",
+    });
+    const prompt = generateAiFixPrompt(nextMeta, audit, baseline);
+
+    expect(prompt).toContain("https://karlroque.netlify.app");
+    expect(prompt).toContain("## 1. Metadata Changes to Apply (live -> target)");
+    expect(prompt).toContain('`og:title`: (missing) -> "Karl Roque"');
+    expect(prompt).toContain('`twitter:card`: (missing) -> "summary_large_image"');
+    expect(prompt).toContain("## Open Graph & SEO Issues to Resolve");
+    expect(prompt).toContain("[ERROR] `og:image`");
+    expect(prompt).toContain("## GEO / AI Search Readiness Fixes");
+    expect(prompt).toContain('"@type": "WebSite"');
+    expect(prompt).toContain("/llms.txt");
+    expect(prompt).toContain("## Implementation Rules & Verification");
+    expect(prompt).toContain("```html");
+    expect(prompt).not.toContain("export const metadata: Metadata");
+  });
 });
 
 describe("OG params & Rate limiter", () => {
@@ -125,7 +156,7 @@ describe("OG params & Rate limiter", () => {
     expect(parsed.template).toBe("minimalist");
     expect(parsed.theme).toBe("dark");
     expect(parsed.accent).toBe("#FAFAFA");
-    expect(buildOgImagePath(parsed)).toContain("/api/og?");
+    expect(buildOgImagePath(parsed)).toContain("/api/v1/og?");
   });
 
   it("enforces rate limit windows cleanly", () => {
@@ -175,5 +206,35 @@ describe("Image health & dimension sniffing", () => {
     expect(health.sizeBytes).toBe(42000);
     expect(health.width).toBe(1200);
     expect(health.height).toBe(630);
+  });
+});
+
+describe("GEO / AI Readiness parsing & audit", () => {
+  it("extracts JSON-LD @type, html lang, and flags noindex robots", () => {
+    const html = `<!doctype html>
+      <html lang="en">
+        <head>
+          <title>GEO Test Page With Good Length For Search And Social</title>
+          <meta name="robots" content="noindex, nofollow" />
+          <script type="application/ld+json">
+            {"@context":"https://schema.org","@graph":[{"@type":"WebSite"},{"@type":"Organization"}]}
+          </script>
+        </head>
+      </html>`;
+
+    const meta = parseMetadataFromHtml(html, "https://example.com");
+    expect(meta.lang).toBe("en");
+    expect(meta.jsonLdTypes).toEqual(["WebSite", "Organization"]);
+
+    const audit = auditMetadata(meta, undefined, {
+      checked: true,
+      exists: false,
+      url: "https://example.com/llms.txt",
+    });
+
+    expect(audit.items.find((i) => i.id === "geo-jsonld")?.status).toBe("pass");
+    expect(audit.items.find((i) => i.id === "geo-lang")?.status).toBe("pass");
+    expect(audit.items.find((i) => i.id === "geo-robots")?.status).toBe("error");
+    expect(audit.items.find((i) => i.id === "geo-llms-txt")?.status).toBe("warn");
   });
 });
