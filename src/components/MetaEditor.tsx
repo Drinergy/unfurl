@@ -201,7 +201,7 @@ export function MetaEditor({
             type="text"
             value={meta.ogSiteName}
             onChange={(e) => onChange({ ogSiteName: e.target.value })}
-            placeholder="Stripe"
+            placeholder="Six Over Eight"
             className={INPUT_CLASS}
           />
         </div>

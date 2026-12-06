@@ -409,7 +409,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
                     type="text"
                     value={urlInput}
                     onChange={(e) => setUrlInput(e.target.value)}
-                    placeholder="https://stripe.com"
+                    placeholder="https://karlroque.netlify.app"
                     aria-label="Target website URL"
                     className="w-full bg-transparent px-3 py-2 font-mono text-sm text-[#09090B] placeholder:text-zinc-400 focus:outline-none dark:text-[#FAFAFA]"
                   />
