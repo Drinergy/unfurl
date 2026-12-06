@@ -67,4 +67,4 @@ Unfurl is stateless and requires no database or environment variables. Import th
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+GNU General Public License v3.0 (GPL-3.0) — free and open source forever. See [LICENSE](LICENSE).
