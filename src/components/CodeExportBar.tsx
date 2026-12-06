@@ -14,9 +14,21 @@ export function CodeExportBar({ meta }: CodeExportBarProps) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  const exportMeta = useMemo(() => {
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    if (!origin) return meta;
+    return {
+      ...meta,
+      ogImage: meta.ogImage.startsWith("/api/og?") ? `${origin}${meta.ogImage}` : meta.ogImage,
+      twitterImage: meta.twitterImage.startsWith("/api/og?")
+        ? `${origin}${meta.twitterImage}`
+        : meta.twitterImage,
+    };
+  }, [meta]);
+
   const snippet = useMemo(
-    () => (format === "html" ? generateHtmlMetaTags(meta) : generateNextJsMetadata(meta)),
-    [format, meta]
+    () => (format === "html" ? generateHtmlMetaTags(exportMeta) : generateNextJsMetadata(exportMeta)),
+    [format, exportMeta]
   );
 
   async function handleCopy() {

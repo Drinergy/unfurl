@@ -59,7 +59,13 @@ export function MetaEditor({
           }}
           type="text"
           value={meta.ogTitle || meta.title}
-          onChange={(e) => onChange({ title: e.target.value, ogTitle: e.target.value })}
+          onChange={(e) =>
+            onChange({
+              title: e.target.value,
+              ogTitle: e.target.value,
+              twitterTitle: e.target.value,
+            })
+          }
           placeholder="Page title (recommended 50–60 chars)"
           className={INPUT_CLASS}
         />
@@ -80,7 +86,13 @@ export function MetaEditor({
           }}
           rows={3}
           value={meta.ogDescription || meta.description}
-          onChange={(e) => onChange({ description: e.target.value, ogDescription: e.target.value })}
+          onChange={(e) =>
+            onChange({
+              description: e.target.value,
+              ogDescription: e.target.value,
+              twitterDescription: e.target.value,
+            })
+          }
           placeholder="Concise summary for search engines and social cards (110–160 chars)"
           className={`${INPUT_CLASS} resize-none`}
         />
@@ -107,7 +119,13 @@ export function MetaEditor({
           }}
           type="text"
           value={meta.ogImage}
-          onChange={(e) => onChange({ ogImage: e.target.value, ogImageRaw: e.target.value })}
+          onChange={(e) =>
+            onChange({
+              ogImage: e.target.value,
+              ogImageRaw: e.target.value,
+              twitterImage: e.target.value,
+            })
+          }
           placeholder="https://example.com/og-image.png"
           className={`${INPUT_CLASS} font-mono text-xs`}
         />
@@ -141,10 +159,11 @@ export function MetaEditor({
             ref={(el) => {
               fieldRefs.current.twitterCard = el;
             }}
-            value={meta.twitterCard || "summary_large_image"}
+            value={meta.twitterCard}
             onChange={(e) => onChange({ twitterCard: e.target.value as TwitterCardType })}
             className={`${INPUT_CLASS} font-mono text-xs`}
           >
+            <option value="">Not set (missing)</option>
             <option value="summary_large_image">summary_large_image</option>
             <option value="summary">summary</option>
           </select>
