@@ -1,4 +1,4 @@
-import type { UnfurlMetadata } from "./types";
+import type { AuditResult, UnfurlMetadata } from "./types";
 
 export function escapeHtmlText(value: string): string {
   return value
@@ -151,5 +151,48 @@ export function generateNextJsMetadata(meta: UnfurlMetadata): string {
   lines.push("  },");
 
   lines.push("};");
+  return lines.join("\n");
+}
+
+/**
+ * Generates a structured, copy-ready prompt users can paste into their AI coding assistant
+ * (Cursor, Claude Code, Antigravity, Copilot, etc.) to fix all audit issues automatically.
+ */
+export function generateAiFixPrompt(meta: UnfurlMetadata, audit: AuditResult): string {
+  const targetUrl = meta.ogUrl.trim() || meta.canonicalUrl.trim() || meta.sourceUrl.trim() || "my site";
+  const issues = audit.items.filter((item) => item.status !== "pass");
+
+  const lines: string[] = [
+    `Update the Open Graph, Twitter Card, and SEO meta tags for ${targetUrl} based on this Unfurl audit (current score: ${audit.score}/100).`,
+    "",
+    "Instructions:",
+    "1. Detect this project's framework (e.g., Next.js App Router `metadata`, static HTML `<head>`, Astro, Nuxt, etc.) and apply the metadata using its native convention.",
+    "2. Fix every issue listed below without breaking existing layout, routing, or page-specific overrides.",
+    "3. Ensure `og:image` and `twitter:image` use an absolute HTTPS URL (1200×630 recommended, under 5 MB).",
+  ];
+
+  if (issues.length > 0) {
+    lines.push("", "Issues to fix:");
+    for (const item of issues) {
+      const severity = item.status === "error" ? "ERROR" : "WARNING";
+      lines.push(`- [${severity}] ${item.label}: ${item.message}`);
+    }
+  } else {
+    lines.push("", "All core checks pass — apply the exact target metadata below:");
+  }
+
+  lines.push(
+    "",
+    "Target HTML reference:",
+    "```html",
+    generateHtmlMetaTags(meta),
+    "```",
+    "",
+    "Target Next.js App Router reference:",
+    "```ts",
+    generateNextJsMetadata(meta),
+    "```"
+  );
+
   return lines.join("\n");
 }

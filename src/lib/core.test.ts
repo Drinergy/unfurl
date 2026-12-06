@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { applyQuickFixes, auditMetadata } from "./audit";
-import { generateHtmlMetaTags, generateNextJsMetadata } from "./exporters";
+import {
+  generateAiFixPrompt,
+  generateHtmlMetaTags,
+  generateNextJsMetadata,
+} from "./exporters";
 import { checkOgImageHealth, sniffImageDimensions } from "./image-health";
 import { parseOgParams, buildOgImagePath } from "./og";
 import { parseMetadataFromHtml } from "./parser";
@@ -108,6 +112,21 @@ describe("Code exporters", () => {
     const nextCode = generateNextJsMetadata(meta);
     expect(nextCode).toContain('import type { Metadata } from "next";');
     expect(nextCode).toContain('title: "Tom & Jerry\'s \\"Best\\" <Script>"');
+  });
+
+  it("generates an AI fix prompt containing audit findings and reference snippets", () => {
+    const partial = parseMetadataFromHtml(
+      `<head><title>Karl Roque</title></head>`,
+      "https://karlroque.netlify.app"
+    );
+    const audit = auditMetadata(partial);
+    const prompt = generateAiFixPrompt(partial, audit);
+
+    expect(prompt).toContain("https://karlroque.netlify.app");
+    expect(prompt).toContain("Issues to fix:");
+    expect(prompt).toContain("[ERROR] og:image");
+    expect(prompt).toContain("```html");
+    expect(prompt).toContain("export const metadata: Metadata");
   });
 });
 

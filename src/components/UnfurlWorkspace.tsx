@@ -24,7 +24,7 @@ import { applyQuickFixes, auditMetadata } from "@/lib/audit";
 import { DEFAULT_OG_STATE } from "@/lib/og";
 import { DEFAULT_SAMPLE_RESPONSE, SAMPLE_CHIPS } from "@/lib/sample-fixture";
 import type { AnalyzeResponse, ImageHealth, OgBuilderState, UnfurlMetadata } from "@/lib/types";
-import { CodeExportBar } from "./CodeExportBar";
+import { CodeExportBar, type ExportFormat } from "./CodeExportBar";
 import { HealthAuditStrip, type QuickFixFeedback } from "./HealthAuditStrip";
 import { HowItWorksModal } from "./HowItWorksModal";
 import { MetaEditor } from "./MetaEditor";
@@ -78,6 +78,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
   const [revealKey, setRevealKey] = useState(0);
   const [quickFixFeedback, setQuickFixFeedback] = useState<QuickFixFeedback | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
+  const [exportFormat, setExportFormat] = useState<ExportFormat>("html");
 
   const [darkMode, setDarkMode] = useState(false);
   const [howItWorksOpen, setHowItWorksOpen] = useState(false);
@@ -239,7 +240,8 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
     }
   }
 
-  function handleViewExportCode() {
+  function handleViewExportCode(targetFormat: ExportFormat = "html") {
+    setExportFormat(targetFormat);
     setExportOpen(true);
     setTimeout(() => {
       exportRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -554,7 +556,8 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
               currentOgImage={meta.ogImage}
               quickFixFeedback={quickFixFeedback}
               onDismissQuickFix={() => setQuickFixFeedback(null)}
-              onViewExportCode={handleViewExportCode}
+              onViewExportCode={() => handleViewExportCode("html")}
+              onViewAiPrompt={() => handleViewExportCode("ai-prompt")}
               onOpenOgBuilder={() => {
                 syncOgFromMeta();
                 setActiveTab("og-builder");
@@ -658,6 +661,9 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
             <PlatformPreviews meta={meta} revealKey={revealKey} />
             <CodeExportBar
               meta={meta}
+              audit={liveAudit}
+              format={exportFormat}
+              onFormatChange={setExportFormat}
               open={exportOpen}
               onOpenChange={setExportOpen}
               containerRef={exportRef}

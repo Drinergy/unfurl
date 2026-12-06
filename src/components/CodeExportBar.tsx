@@ -1,19 +1,35 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, ChevronDown, ChevronUp, Code2, Copy } from "lucide-react";
-import { generateHtmlMetaTags, generateNextJsMetadata } from "@/lib/exporters";
-import type { UnfurlMetadata } from "@/lib/types";
+import { Check, ChevronDown, ChevronUp, Code2, Copy, Sparkles } from "lucide-react";
+import {
+  generateAiFixPrompt,
+  generateHtmlMetaTags,
+  generateNextJsMetadata,
+} from "@/lib/exporters";
+import type { AuditResult, UnfurlMetadata } from "@/lib/types";
+
+export type ExportFormat = "html" | "nextjs" | "ai-prompt";
 
 interface CodeExportBarProps {
   meta: UnfurlMetadata;
+  audit: AuditResult;
+  format: ExportFormat;
+  onFormatChange: (format: ExportFormat) => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   containerRef?: React.RefObject<HTMLDivElement | null>;
 }
 
-export function CodeExportBar({ meta, open, onOpenChange, containerRef }: CodeExportBarProps) {
-  const [format, setFormat] = useState<"html" | "nextjs">("html");
+export function CodeExportBar({
+  meta,
+  audit,
+  format,
+  onFormatChange,
+  open,
+  onOpenChange,
+  containerRef,
+}: CodeExportBarProps) {
   const [copied, setCopied] = useState(false);
 
   const exportMeta = useMemo(() => {
@@ -28,10 +44,14 @@ export function CodeExportBar({ meta, open, onOpenChange, containerRef }: CodeEx
     };
   }, [meta]);
 
-  const snippet = useMemo(
-    () => (format === "html" ? generateHtmlMetaTags(exportMeta) : generateNextJsMetadata(exportMeta)),
-    [format, exportMeta]
-  );
+  const snippet = useMemo(() => {
+    if (format === "html") return generateHtmlMetaTags(exportMeta);
+    if (format === "nextjs") return generateNextJsMetadata(exportMeta);
+    return generateAiFixPrompt(exportMeta, audit);
+  }, [format, exportMeta, audit]);
+
+  const copyLabel =
+    format === "html" ? "Copy HTML" : format === "nextjs" ? "Copy Next.js" : "Copy AI Prompt";
 
   async function handleCopy() {
     try {
@@ -67,7 +87,7 @@ export function CodeExportBar({ meta, open, onOpenChange, containerRef }: CodeEx
           <div className="inline-flex rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] p-0.5 dark:border-zinc-800 dark:bg-zinc-950">
             <button
               type="button"
-              onClick={() => setFormat("html")}
+              onClick={() => onFormatChange("html")}
               className={`rounded-md px-2.5 py-1 font-mono text-xs font-medium transition ${
                 format === "html"
                   ? "bg-[#09090B] text-white dark:bg-white dark:text-[#09090B]"
@@ -78,7 +98,7 @@ export function CodeExportBar({ meta, open, onOpenChange, containerRef }: CodeEx
             </button>
             <button
               type="button"
-              onClick={() => setFormat("nextjs")}
+              onClick={() => onFormatChange("nextjs")}
               className={`rounded-md px-2.5 py-1 font-mono text-xs font-medium transition ${
                 format === "nextjs"
                   ? "bg-[#09090B] text-white dark:bg-white dark:text-[#09090B]"
@@ -86,6 +106,18 @@ export function CodeExportBar({ meta, open, onOpenChange, containerRef }: CodeEx
               }`}
             >
               Next.js
+            </button>
+            <button
+              type="button"
+              onClick={() => onFormatChange("ai-prompt")}
+              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-mono text-xs font-medium transition ${
+                format === "ai-prompt"
+                  ? "bg-[#09090B] text-white dark:bg-white dark:text-[#09090B]"
+                  : "text-zinc-600 hover:text-[#09090B] dark:text-zinc-400 dark:hover:text-white"
+              }`}
+            >
+              <Sparkles className="h-3 w-3" />
+              AI Prompt
             </button>
           </div>
 
@@ -104,7 +136,7 @@ export function CodeExportBar({ meta, open, onOpenChange, containerRef }: CodeEx
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#09090B] px-3 py-1.5 text-xs font-medium text-white transition hover:bg-zinc-800 dark:bg-white dark:text-[#09090B] dark:hover:bg-zinc-200"
           >
             {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-            {copied ? "Copied" : `Copy ${format === "html" ? "HTML" : "Next.js"}`}
+            {copied ? "Copied" : copyLabel}
           </button>
         </div>
       </div>

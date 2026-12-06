@@ -40,6 +40,7 @@ interface HealthAuditStripProps {
   quickFixFeedback: QuickFixFeedback | null;
   onDismissQuickFix: () => void;
   onViewExportCode: () => void;
+  onViewAiPrompt: () => void;
   onOpenOgBuilder: () => void;
   onFixMissing: () => void;
   onFocusField: (field: keyof UnfurlMetadata) => void;
@@ -52,6 +53,7 @@ export function HealthAuditStrip({
   quickFixFeedback,
   onDismissQuickFix,
   onViewExportCode,
+  onViewAiPrompt,
   onOpenOgBuilder,
   onFixMissing,
   onFocusField,
@@ -221,6 +223,14 @@ export function HealthAuditStrip({
                 <Code2 className="h-3 w-3" />
                 View &amp; Copy Fixed Code
                 <ArrowRight className="h-3 w-3" />
+              </button>
+              <button
+                type="button"
+                onClick={onViewAiPrompt}
+                className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-[11px] font-medium text-emerald-900 transition hover:bg-emerald-50 dark:border-emerald-800 dark:bg-zinc-900 dark:text-emerald-300"
+              >
+                <Sparkles className="h-3 w-3" />
+                Copy AI Fix Prompt
               </button>
               {quickFixFeedback.firstUnresolvedField === "ogImage" && (
                 <button
