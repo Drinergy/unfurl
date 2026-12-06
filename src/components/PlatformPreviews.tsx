@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ImageOff, LayoutGrid, Maximize2 } from "lucide-react";
-import { isSafeHttpUrl } from "@/lib/url";
+import { isLocalOgPath, isSafeHttpUrl } from "@/lib/url";
 import type { PreviewPlatform, UnfurlMetadata } from "@/lib/types";
 
 interface PlatformPreviewsProps {
@@ -30,7 +30,7 @@ const PLATFORMS: Array<{
 function getDisplayImage(meta: UnfurlMetadata): string | null {
   const candidate = (meta.ogImage || meta.twitterImage || "").trim();
   if (!candidate) return null;
-  if (candidate.startsWith("/api/og?")) return candidate;
+  if (isLocalOgPath(candidate)) return candidate;
   return isSafeHttpUrl(candidate) ? candidate : null;
 }
 

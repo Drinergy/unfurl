@@ -140,7 +140,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
     setErrorState(null);
 
     try {
-      const res = await fetch("/api/analyze", {
+      const res = await fetch("/api/v1/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url: trimmed }),
@@ -198,7 +198,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
     setErrorState(null);
 
     try {
-      const res = await fetch("/api/analyze", {
+      const res = await fetch("/api/v1/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ html }),

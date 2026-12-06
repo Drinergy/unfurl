@@ -64,9 +64,9 @@ export function LegalModal({ doc, onClose }: LegalModalProps) {
             </p>
             <p>
               <strong className="text-[#09090B] dark:text-[#FAFAFA]">Dynamic OG images.</strong>{" "}
-              Images generated via <code className="font-mono text-xs">/api/og</code> may be cached
+              Images generated via <code className="font-mono text-xs">/api/v1/og</code> may be cached
               by the hosting CDN for up to 24 hours based on the query parameters you provide. Do not
-              put sensitive or private data in <code className="font-mono text-xs">/api/og</code> URLs.
+              put sensitive or private data in <code className="font-mono text-xs">/api/v1/og</code> URLs.
             </p>
           </div>
         ) : (

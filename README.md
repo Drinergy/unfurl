@@ -45,15 +45,17 @@ npm run build      # Create production build
 
 ## API Endpoints
 
-### `POST /api/analyze` (also `GET /api/analyze?url=...`)
+### `POST /api/v1/analyze` (also `GET /api/v1/analyze?url=...`)
 
-Fetches a target URL server-side through an SSRF-safe validator, parses `<head>` metadata with `cheerio`, checks `og:image` health, and returns structured `meta`, `imageHealth`, and `audit` JSON.
+Fetches a target URL server-side through an SSRF-safe validator, parses `<head>` metadata + GEO signals with `cheerio`, checks `og:image` health and `/llms.txt`, and returns structured `meta`, `imageHealth`, `llmsTxt`, and `audit` JSON.
 
-### `GET /api/og`
+### `GET /api/v1/og`
 
 Generates a `1200×630` PNG social card via `next/og` with `Cache-Control: public, max-age=86400, s-maxage=86400`.
 
 Query parameters: `title`, `subtitle`, `domain`, `template` (`minimalist` | `blog` | `saas`), `theme` (`light` | `dark`), `accent`, `logo`.
+
+*(Unversioned `/api/analyze` and `/api/og` remain available as backwards-compatible aliases to `v1`.)*
 
 ## Security
 

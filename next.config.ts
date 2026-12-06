@@ -1,12 +1,15 @@
 import type { NextConfig } from "next";
 
+const OG_FONT_TRACES = [
+  "./node_modules/geist/dist/fonts/geist-sans/Geist-Regular.ttf",
+  "./node_modules/geist/dist/fonts/geist-sans/Geist-Bold.ttf",
+  "./node_modules/geist/dist/fonts/geist-mono/GeistMono-Regular.ttf",
+];
+
 const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
-    "/api/og": [
-      "./node_modules/geist/dist/fonts/geist-sans/Geist-Regular.ttf",
-      "./node_modules/geist/dist/fonts/geist-sans/Geist-Bold.ttf",
-      "./node_modules/geist/dist/fonts/geist-mono/GeistMono-Regular.ttf",
-    ],
+    "/api/v1/og": OG_FONT_TRACES,
+    "/api/og": OG_FONT_TRACES,
   },
   async headers() {
     return [

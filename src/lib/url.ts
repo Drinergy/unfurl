@@ -11,3 +11,12 @@ export function isSafeHttpUrl(raw: string): boolean {
     return false;
   }
 }
+
+export function isLocalOgPath(raw: string): boolean {
+  return raw.startsWith("/api/v1/og?") || raw.startsWith("/api/og?");
+}
+
+export function qualifyLocalOgUrl(raw: string, origin: string): string {
+  if (!origin || !isLocalOgPath(raw)) return raw;
+  return `${origin}${raw}`;
+}

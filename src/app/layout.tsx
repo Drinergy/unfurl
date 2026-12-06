@@ -22,7 +22,7 @@ export const metadata: Metadata = {
       "Inspect, audit, preview, and generate Open Graph and Meta tags with live multi-platform cards and a free Dynamic OG Image Builder.",
     images: [
       {
-        url: "/api/og?title=Inspect%2C+audit%2C+and+generate+Open+Graph+cards.&subtitle=Free+meta+tag+debugger%2C+live+social+previews%2C+and+1200x630+OG+image+builder.&domain=unfurl.dev&template=minimalist&theme=light",
+        url: "/api/v1/og?title=Inspect%2C+audit%2C+and+generate+Open+Graph+cards.&subtitle=Free+meta+tag+debugger%2C+live+social+previews%2C+and+1200x630+OG+image+builder.&domain=unfurl.dev&template=minimalist&theme=light",
         width: 1200,
         height: 630,
         alt: "Unfurl Open Graph and Meta Tag Tool",
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     description:
       "Inspect, audit, preview, and generate Open Graph and Meta tags with live multi-platform cards and a free Dynamic OG Image Builder.",
     images: [
-      "/api/og?title=Inspect%2C+audit%2C+and+generate+Open+Graph+cards.&subtitle=Free+meta+tag+debugger%2C+live+social+previews%2C+and+1200x630+OG+image+builder.&domain=unfurl.dev&template=minimalist&theme=light",
+      "/api/v1/og?title=Inspect%2C+audit%2C+and+generate+Open+Graph+cards.&subtitle=Free+meta+tag+debugger%2C+live+social+previews%2C+and+1200x630+OG+image+builder.&domain=unfurl.dev&template=minimalist&theme=light",
     ],
   },
 };

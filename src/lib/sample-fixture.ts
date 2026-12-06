@@ -16,7 +16,7 @@ const DEFAULT_SAMPLE_META: UnfurlMetadata = {
   ogDescription:
     "Building fast, thoughtful web applications, developer tools, and production software at Six Over Eight Technologies.",
   ogImage:
-    "/api/og?title=Karl+Roque+%E2%80%94+Full-Stack+Engineer&subtitle=Building+fast%2C+thoughtful+web+applications+and+developer+tools.&domain=karlroque.netlify.app&template=saas&theme=light",
+    "/api/v1/og?title=Karl+Roque+%E2%80%94+Full-Stack+Engineer&subtitle=Building+fast%2C+thoughtful+web+applications+and+developer+tools.&domain=karlroque.netlify.app&template=saas&theme=light",
   ogImageRaw: "https://karlroque.netlify.app/og.png",
   ogImageAlt: "Karl Roque portfolio Open Graph card",
   ogImageWidth: 1200,

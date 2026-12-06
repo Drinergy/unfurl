@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, Copy, Sparkles, X } from "lucide-react";
 import { generateAiFixPrompt } from "@/lib/exporters";
+import { qualifyLocalOgUrl } from "@/lib/url";
 import type { AuditResult, UnfurlMetadata } from "@/lib/types";
 
 interface AiFixPromptModalProps {
@@ -37,10 +38,8 @@ export function AiFixPromptModal({
     const qualifiedMeta: UnfurlMetadata = origin
       ? {
           ...meta,
-          ogImage: meta.ogImage.startsWith("/api/og?") ? `${origin}${meta.ogImage}` : meta.ogImage,
-          twitterImage: meta.twitterImage.startsWith("/api/og?")
-            ? `${origin}${meta.twitterImage}`
-            : meta.twitterImage,
+          ogImage: qualifyLocalOgUrl(meta.ogImage, origin),
+          twitterImage: qualifyLocalOgUrl(meta.twitterImage, origin),
         }
       : meta;
     return generateAiFixPrompt(qualifiedMeta, audit, baselineMeta);

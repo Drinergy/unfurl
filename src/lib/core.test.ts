@@ -156,7 +156,7 @@ describe("OG params & Rate limiter", () => {
     expect(parsed.template).toBe("minimalist");
     expect(parsed.theme).toBe("dark");
     expect(parsed.accent).toBe("#FAFAFA");
-    expect(buildOgImagePath(parsed)).toContain("/api/og?");
+    expect(buildOgImagePath(parsed)).toContain("/api/v1/og?");
   });
 
   it("enforces rate limit windows cleanly", () => {

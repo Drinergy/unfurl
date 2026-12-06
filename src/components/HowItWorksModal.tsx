@@ -78,7 +78,7 @@ export function HowItWorksModal({ open, onClose }: HowItWorksModalProps) {
               Open the <strong>OG Image Builder</strong> tab to design a crisp{" "}
               <code className="font-mono text-xs">1200×630</code> PNG powered by{" "}
               <code className="font-mono text-xs">next/og</code>. Download it or copy the hosted{" "}
-              <code className="font-mono text-xs">/api/og?...</code> URL straight into your meta tags.
+              <code className="font-mono text-xs">/api/v1/og?...</code> URL straight into your meta tags.
             </p>
           </div>
         </div>

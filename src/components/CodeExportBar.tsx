@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Check, ChevronDown, ChevronUp, Code2, Copy } from "lucide-react";
 import { generateHtmlMetaTags, generateNextJsMetadata } from "@/lib/exporters";
+import { qualifyLocalOgUrl } from "@/lib/url";
 import type { UnfurlMetadata } from "@/lib/types";
 
 interface CodeExportBarProps {
@@ -26,10 +27,8 @@ export function CodeExportBar({
     if (!origin) return meta;
     return {
       ...meta,
-      ogImage: meta.ogImage.startsWith("/api/og?") ? `${origin}${meta.ogImage}` : meta.ogImage,
-      twitterImage: meta.twitterImage.startsWith("/api/og?")
-        ? `${origin}${meta.twitterImage}`
-        : meta.twitterImage,
+      ogImage: qualifyLocalOgUrl(meta.ogImage, origin),
+      twitterImage: qualifyLocalOgUrl(meta.twitterImage, origin),
     };
   }, [meta]);
 
