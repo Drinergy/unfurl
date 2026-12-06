@@ -33,6 +33,8 @@ const FIELD_LABELS: Partial<Record<keyof UnfurlMetadata, string>> = {
   twitterCard: "twitter:card",
 };
 
+type AuditFilter = "issues" | AuditStatus | "all";
+
 interface HealthAuditStripProps {
   audit: AuditResult;
   imageHealth: ImageHealth;
@@ -59,11 +61,25 @@ export function HealthAuditStrip({
   onFocusField,
 }: HealthAuditStripProps) {
   const [expanded, setExpanded] = useState(false);
-  const [filter, setFilter] = useState<AuditStatus | "all">("all");
+  const [filter, setFilter] = useState<AuditFilter>("issues");
 
-  const hasIssues = audit.counts.error > 0 || audit.counts.warn > 0;
-  const visibleItems =
-    filter === "all" ? audit.items : audit.items.filter((item) => item.status === filter);
+  const issueCount = audit.counts.error + audit.counts.warn;
+  const hasIssues = issueCount > 0;
+
+  // If user is on "issues" tab but everything now passes, fall back cleanly to "pass"
+  const activeFilter: AuditFilter = filter === "issues" && !hasIssues ? "pass" : filter;
+
+  const visibleItems = audit.items.filter((item) => {
+    if (activeFilter === "all") return true;
+    if (activeFilter === "issues") return item.status !== "pass";
+    return item.status === activeFilter;
+  });
+
+  // Sort errors before warnings when viewing issues/all
+  const sortedItems = [...visibleItems].sort((a, b) => {
+    const rank = { error: 0, warn: 1, pass: 2 };
+    return rank[a.status] - rank[b.status];
+  });
 
   const scoreColor =
     audit.score >= 85
@@ -81,6 +97,15 @@ export function HealthAuditStrip({
 
   const statusLabel =
     audit.score >= 85 ? "Share-ready" : audit.score >= 60 ? "Needs polish" : "Missing key tags";
+
+  function openWithFilter(next: AuditFilter) {
+    if (expanded && activeFilter === next) {
+      setExpanded(false);
+    } else {
+      setFilter(next);
+      setExpanded(true);
+    }
+  }
 
   return (
     <section className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white shadow-xs dark:border-zinc-800 dark:bg-[#111113]">
@@ -101,12 +126,10 @@ export function HealthAuditStrip({
               <div className="mt-0.5 flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => {
-                    setFilter(filter === "pass" && expanded ? "all" : "pass");
-                    setExpanded(true);
-                  }}
+                  onClick={() => openWithFilter("pass")}
+                  title="Show passed checks"
                   className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-mono text-[11px] transition ${
-                    filter === "pass" && expanded
+                    activeFilter === "pass" && expanded
                       ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400"
                       : "text-emerald-700 hover:bg-zinc-100 dark:text-emerald-400 dark:hover:bg-zinc-900"
                   }`}
@@ -116,12 +139,10 @@ export function HealthAuditStrip({
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setFilter(filter === "warn" && expanded ? "all" : "warn");
-                    setExpanded(true);
-                  }}
+                  onClick={() => openWithFilter("warn")}
+                  title="Show warnings"
                   className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-mono text-[11px] transition ${
-                    filter === "warn" && expanded
+                    activeFilter === "warn" && expanded
                       ? "bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400"
                       : "text-amber-700 hover:bg-zinc-100 dark:text-amber-400 dark:hover:bg-zinc-900"
                   }`}
@@ -131,12 +152,10 @@ export function HealthAuditStrip({
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setFilter(filter === "error" && expanded ? "all" : "error");
-                    setExpanded(true);
-                  }}
+                  onClick={() => openWithFilter("error")}
+                  title="Show errors"
                   className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-mono text-[11px] transition ${
-                    filter === "error" && expanded
+                    activeFilter === "error" && expanded
                       ? "bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-400"
                       : "text-red-700 hover:bg-zinc-100 dark:text-red-400 dark:hover:bg-zinc-900"
                   }`}
@@ -170,7 +189,10 @@ export function HealthAuditStrip({
             </button>
             <button
               type="button"
-              onClick={() => setExpanded((prev) => !prev)}
+              onClick={() => {
+                if (!expanded) setFilter(hasIssues ? "issues" : "pass");
+                setExpanded((prev) => !prev);
+              }}
               aria-expanded={expanded}
               className="inline-flex items-center gap-1 rounded-lg border border-[#E4E4E7] px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-900"
             >
@@ -209,8 +231,7 @@ export function HealthAuditStrip({
                 )}
                 <p className="leading-relaxed text-emerald-800/90 dark:text-emerald-300/80">
                   <strong>Next step:</strong> This only updates your preview here — your live site
-                  isn&apos;t changed yet. Copy the fixed tags and paste them into your site&apos;s{" "}
-                  <code className="font-mono">&lt;head&gt;</code>, then refresh platform caches.
+                  isn&apos;t changed yet. Copy the fixed tags or hand the AI prompt to your coding agent.
                 </p>
               </div>
               <button
@@ -239,7 +260,7 @@ export function HealthAuditStrip({
                 className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-[11px] font-medium text-emerald-900 transition hover:bg-emerald-50 dark:border-emerald-800 dark:bg-zinc-900 dark:text-emerald-300"
               >
                 <Sparkles className="h-3 w-3" />
-                Copy AI Fix Prompt
+                Fix with AI
               </button>
               {quickFixFeedback.firstUnresolvedField === "ogImage" && (
                 <button
@@ -275,59 +296,122 @@ export function HealthAuditStrip({
       )}
 
       {expanded && (
-        <div className="border-t border-[#E4E4E7] px-4 py-3.5 dark:border-zinc-800">
-          <div className="mb-2.5 flex items-center justify-between">
-            <span className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
-              Audit Checklist ({visibleItems.length})
-            </span>
-            {filter !== "all" && (
+        <div className="border-t border-[#E4E4E7] dark:border-zinc-800">
+          {/* Compact segmented filter bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-[#FAFAFA] px-4 py-2 dark:bg-zinc-950/70">
+            <div className="inline-flex rounded-lg border border-[#E4E4E7] bg-white p-0.5 dark:border-zinc-800 dark:bg-[#111113]">
+              <button
+                type="button"
+                onClick={() => setFilter("issues")}
+                className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
+                  activeFilter === "issues" || activeFilter === "error" || activeFilter === "warn"
+                    ? "bg-[#09090B] text-white dark:bg-white dark:text-[#09090B]"
+                    : "text-zinc-600 hover:text-[#09090B] dark:text-zinc-400 dark:hover:text-white"
+                }`}
+              >
+                Issues ({issueCount})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilter("pass")}
+                className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
+                  activeFilter === "pass"
+                    ? "bg-[#09090B] text-white dark:bg-white dark:text-[#09090B]"
+                    : "text-zinc-600 hover:text-[#09090B] dark:text-zinc-400 dark:hover:text-white"
+                }`}
+              >
+                Passed ({audit.counts.pass})
+              </button>
               <button
                 type="button"
                 onClick={() => setFilter("all")}
-                className="text-xs text-zinc-500 underline hover:text-[#09090B] dark:hover:text-white"
+                className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
+                  activeFilter === "all"
+                    ? "bg-[#09090B] text-white dark:bg-white dark:text-[#09090B]"
+                    : "text-zinc-600 hover:text-[#09090B] dark:text-zinc-400 dark:hover:text-white"
+                }`}
               >
-                Show all
+                All ({audit.items.length})
+              </button>
+            </div>
+
+            {(activeFilter === "error" || activeFilter === "warn") && (
+              <button
+                type="button"
+                onClick={() => setFilter("issues")}
+                className="font-mono text-[11px] text-zinc-500 underline hover:text-[#09090B] dark:hover:text-white"
+              >
+                Show all issues
               </button>
             )}
           </div>
-          <ul className="space-y-2">
-            {visibleItems.map((item) => (
-              <li
-                key={item.id}
-                className="flex items-start justify-between gap-3 rounded-xl border border-[#E4E4E7] px-3 py-2.5 text-xs dark:border-zinc-800"
-              >
-                <div className="flex items-start gap-2">
-                  {item.status === "pass" && (
-                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                  )}
-                  {item.status === "warn" && (
-                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
-                  )}
-                  {item.status === "error" && (
-                    <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-600 dark:text-red-400" />
-                  )}
-                  <div>
-                    <div className="font-medium text-[#09090B] dark:text-[#FAFAFA]">
-                      {item.label}{" "}
-                      <span className="font-normal text-zinc-400">· {item.category}</span>
-                    </div>
-                    <p className="mt-0.5 leading-relaxed text-zinc-600 dark:text-zinc-400">
-                      {item.message}
-                    </p>
-                  </div>
-                </div>
-                {item.field && item.status !== "pass" && (
-                  <button
-                    type="button"
-                    onClick={() => onFocusField(item.field!)}
-                    className="shrink-0 font-mono text-[11px] text-zinc-500 underline hover:text-[#09090B] dark:hover:text-white"
+
+          {/* Bounded scrollable results so Meta Editor stays visible */}
+          <div className="max-h-72 overflow-y-auto px-4 py-3">
+            {activeFilter === "pass" ? (
+              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                {sortedItems.map((item) => (
+                  <div
+                    key={item.id}
+                    title={item.message}
+                    className="flex items-center gap-2 rounded-lg border border-[#E4E4E7] bg-[#FAFAFA]/60 px-2.5 py-1.5 text-xs dark:border-zinc-800 dark:bg-zinc-950/40"
                   >
-                    Edit
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                    <span className="truncate font-medium text-[#09090B] dark:text-[#FAFAFA]">
+                      {item.label}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : sortedItems.length === 0 ? (
+              <div className="py-4 text-center text-xs text-zinc-500">
+                No issues found in this filter.
+              </div>
+            ) : (
+              <ul className="divide-y divide-[#E4E4E7] dark:divide-zinc-800">
+                {sortedItems.map((item) => (
+                  <li
+                    key={item.id}
+                    className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0 text-xs"
+                  >
+                    <div className="flex items-start gap-2 min-w-0">
+                      {item.status === "pass" && (
+                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      )}
+                      {item.status === "warn" && (
+                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                      )}
+                      {item.status === "error" && (
+                        <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-600 dark:text-red-400" />
+                      )}
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-medium text-[#09090B] dark:text-[#FAFAFA]">
+                            {item.label}
+                          </span>
+                          <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
+                            {item.category}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 leading-snug text-zinc-600 dark:text-zinc-400">
+                          {item.message}
+                        </p>
+                      </div>
+                    </div>
+                    {item.field && item.status !== "pass" && (
+                      <button
+                        type="button"
+                        onClick={() => onFocusField(item.field!)}
+                        className="shrink-0 rounded-md border border-[#E4E4E7] px-2 py-0.5 font-mono text-[11px] text-zinc-600 transition hover:border-[#09090B] hover:text-[#09090B] dark:border-zinc-800 dark:text-zinc-400 dark:hover:border-zinc-500 dark:hover:text-white"
+                      >
+                        Edit
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
       )}
     </section>
