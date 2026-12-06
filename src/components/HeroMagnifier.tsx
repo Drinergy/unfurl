@@ -162,7 +162,7 @@ export function HeroMagnifier({ children, className = "" }: HeroMagnifierProps) 
 
           {/* Magnifying glass handle */}
           <div
-            className="absolute -bottom-6 -right-5 h-3 w-10 origin-left rotate-45 rounded-full bg-[#09090B] shadow-md dark:bg-zinc-200"
+            className="absolute h-3 w-10 origin-left rotate-45 rounded-full bg-[#09090B] shadow-md dark:bg-zinc-200"
             style={{
               left: LENS_SIZE * 0.82,
               top: LENS_SIZE * 0.82,

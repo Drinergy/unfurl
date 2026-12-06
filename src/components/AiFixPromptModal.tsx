@@ -35,14 +35,15 @@ export function AiFixPromptModal({
   const prompt = useMemo(() => {
     if (!open) return "";
     const origin = typeof window !== "undefined" ? window.location.origin : "";
-    const qualifiedMeta: UnfurlMetadata = origin
-      ? {
-          ...meta,
-          ogImage: qualifyLocalOgUrl(meta.ogImage, origin),
-          twitterImage: qualifyLocalOgUrl(meta.twitterImage, origin),
-        }
-      : meta;
-    return generateAiFixPrompt(qualifiedMeta, audit, baselineMeta);
+    const qualify = (target: UnfurlMetadata): UnfurlMetadata =>
+      origin
+        ? {
+            ...target,
+            ogImage: qualifyLocalOgUrl(target.ogImage, origin),
+            twitterImage: qualifyLocalOgUrl(target.twitterImage, origin),
+          }
+        : target;
+    return generateAiFixPrompt(qualify(meta), audit, qualify(baselineMeta));
   }, [open, meta, baselineMeta, audit]);
 
   if (!open) return null;
