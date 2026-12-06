@@ -107,6 +107,10 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
   const fieldRefs = useRef<Partial<Record<keyof UnfurlMetadata, HTMLElement | null>>>({});
   const exportRef = useRef<HTMLDivElement | null>(null);
 
+  const registerField = useCallback((key: keyof UnfurlMetadata, el: HTMLElement | null) => {
+    fieldRefs.current[key] = el;
+  }, []);
+
   const liveAudit = useMemo(
     () => auditMetadata(meta, imageHealth, llmsTxt),
     [meta, imageHealth, llmsTxt]
@@ -117,8 +121,9 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
     const prefersDark =
       saved === "dark" ||
       (!saved && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-    setDarkMode(prefersDark);
     document.documentElement.classList.toggle("dark", prefersDark);
+    const frame = window.requestAnimationFrame(() => setDarkMode(prefersDark));
+    return () => window.cancelAnimationFrame(frame);
   }, []);
 
   function toggleTheme() {
@@ -234,9 +239,11 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
   }, []);
 
   useEffect(() => {
-    if (initialUrlParam && initialUrlParam.trim()) {
+    if (!initialUrlParam || !initialUrlParam.trim()) return;
+    const timer = window.setTimeout(() => {
       void analyzeUrl(initialUrlParam, false);
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [initialUrlParam, analyzeUrl]);
 
   function handleMetaPatch(patch: Partial<UnfurlMetadata>) {
@@ -678,7 +685,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
                       syncOgFromMeta();
                       setActiveTab("og-builder");
                     }}
-                    fieldRefs={fieldRefs}
+                    registerField={registerField}
                   />
                 ) : (
                   <OgImageBuilder
