@@ -365,7 +365,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
             OPEN GRAPH &amp; GEO INSPECTOR · FREE OG BUILDER · OPEN SOURCE
           </div>
 
-          {/* Display Headline & Intro with first-load optical magnifier */}
+          {/* Display Headline with first-load optical magnifier */}
           <HeroMagnifier className="mt-5">
             <h1 className="text-4xl font-semibold leading-[1.08] tracking-[-0.04em] text-[#09090B] sm:text-5xl dark:text-[#FAFAFA]">
               See how your links unfurl{" "}
@@ -373,12 +373,6 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
                 across social, search, and AI.
               </span>
             </h1>
-
-            <p className="mx-auto mt-3.5 max-w-lg text-sm leading-relaxed text-zinc-600 sm:text-[15px] dark:text-zinc-400">
-              Audit Open Graph, SEO &amp; GEO tags, preview 8 platforms live, and generate free{" "}
-              <code className="font-mono text-xs text-[#09090B] dark:text-zinc-200">1200×630</code> OG
-              cards.
-            </p>
           </HeroMagnifier>
 
           {/* Elevated Command Box */}

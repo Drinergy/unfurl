@@ -67,20 +67,20 @@ export function HeroMagnifier({ children, className = "" }: HeroMagnifierProps) 
       let ny: number;
 
       if (p < 0.42) {
-        // Sweep left-to-right across the main hook
+        // Sweep left-to-right across the first headline line
         const t = easeInOutCubic(p / 0.42);
         nx = lerp(0.18, 0.82, t);
-        ny = lerp(0.24, 0.28, t) - Math.sin(t * Math.PI) * 0.05;
+        ny = lerp(0.28, 0.3, t) - Math.sin(t * Math.PI) * 0.06;
       } else if (p < 0.77) {
-        // Dip down and inspect across the second line & intro
+        // Dip down and sweep across the second headline line
         const t = easeInOutCubic((p - 0.42) / 0.35);
-        nx = lerp(0.82, 0.42, t);
-        ny = lerp(0.28, 0.7, t) + Math.sin(t * Math.PI) * 0.04;
+        nx = lerp(0.82, 0.36, t);
+        ny = lerp(0.3, 0.74, t) + Math.sin(t * Math.PI) * 0.05;
       } else {
         // Gentle lift-off drift as the glass moves away from the page
         const t = easeInOutCubic((p - 0.77) / 0.23);
-        nx = lerp(0.42, 0.48, t);
-        ny = lerp(0.7, 0.6, t);
+        nx = lerp(0.36, 0.44, t);
+        ny = lerp(0.74, 0.62, t);
       }
 
       // Smooth fade-in, optical zoom settle, and lift-off fade-out
