@@ -316,16 +316,6 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={handleShareLink}
-              title="Copy shareable audit link"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-300 dark:hover:bg-zinc-900"
-            >
-              {copiedShare ? <Check className="h-3.5 w-3.5" /> : <Share2 className="h-3.5 w-3.5" />}
-              <span className="hidden sm:inline">{copiedShare ? "Copied Link" : "Share"}</span>
-            </button>
-
-            <button
-              type="button"
               onClick={() => setHowItWorksOpen(true)}
               title="How it works"
               aria-label="How it works"
@@ -567,8 +557,19 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
             )}
           </div>
 
-          <div className="font-mono text-[11px] text-zinc-500">
-            Edits update previews &amp; score in real time
+          <div className="flex items-center gap-3">
+            <span className="hidden font-mono text-[11px] text-zinc-500 sm:inline">
+              Edits update previews &amp; score in real time
+            </span>
+            <button
+              type="button"
+              onClick={handleShareLink}
+              title={`Copy shareable audit link for ${getHostnameLabel(activeSource)}`}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 transition hover:border-[#09090B] hover:text-[#09090B] dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-300 dark:hover:border-zinc-500 dark:hover:text-white"
+            >
+              {copiedShare ? <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" /> : <Share2 className="h-3.5 w-3.5" />}
+              {copiedShare ? "Audit Link Copied" : "Share Audit"}
+            </button>
           </div>
         </div>
 
