@@ -3,7 +3,7 @@ import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import "./globals.css";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://unfurl.vercel.app";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://unfurl-meta.vercel.app";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
       "Inspect, audit, preview, and generate Open Graph, SEO, and GEO (JSON-LD & /llms.txt) tags with live multi-platform cards and a free 1200×630 OG Image Builder.",
     images: [
       {
-        url: "/api/v1/og?title=See+how+your+links+unfurl+across+social%2C+search%2C+and+AI.&subtitle=Free+Open+Graph+%26+GEO+inspector%2C+live+8-platform+previews%2C+and+1200x630+OG+builder.&domain=unfurl.dev&template=minimalist&theme=light",
+        url: "/api/v1/og?title=See+how+your+links+unfurl+across+social%2C+search%2C+and+AI.&subtitle=Free+Open+Graph+%26+GEO+inspector%2C+live+8-platform+previews%2C+and+1200x630+OG+builder.&domain=unfurl-meta.vercel.app&template=minimalist&theme=light",
         width: 1200,
         height: 630,
         alt: "Unfurl Open Graph and GEO Inspector",
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     description:
       "Inspect, audit, preview, and generate Open Graph, SEO, and GEO (JSON-LD & /llms.txt) tags with live multi-platform cards and a free 1200×630 OG Image Builder.",
     images: [
-      "/api/v1/og?title=See+how+your+links+unfurl+across+social%2C+search%2C+and+AI.&subtitle=Free+Open+Graph+%26+GEO+inspector%2C+live+8-platform+previews%2C+and+1200x630+OG+builder.&domain=unfurl.dev&template=minimalist&theme=light",
+      "/api/v1/og?title=See+how+your+links+unfurl+across+social%2C+search%2C+and+AI.&subtitle=Free+Open+Graph+%26+GEO+inspector%2C+live+8-platform+previews%2C+and+1200x630+OG+builder.&domain=unfurl-meta.vercel.app&template=minimalist&theme=light",
     ],
   },
 };

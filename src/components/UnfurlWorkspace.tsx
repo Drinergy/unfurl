@@ -369,7 +369,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
           {/* Eyebrow */}
           <div className="inline-flex items-center gap-2 rounded-full border border-[#E4E4E7] bg-white px-3 py-1 font-mono text-[11px] font-medium tracking-wide text-zinc-600 shadow-2xs dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-400">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-            OPEN GRAPH &amp; GEO INSPECTOR · FREE OG BUILDER · OPEN SOURCE
+            OPEN GRAPH, SEO &amp; GEO INSPECTOR · FREE OG BUILDER · OPEN SOURCE
           </div>
 
           {/* Display Headline with first-load optical magnifier */}
@@ -530,7 +530,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
           <div className="mx-auto mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-zinc-500 sm:flex-nowrap dark:text-zinc-400">
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
               <ShieldCheck className="h-3.5 w-3.5 text-zinc-700 dark:text-zinc-300" />
-              OG &amp; GEO Audit
+              OG, SEO &amp; GEO Audit
             </span>
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
               <Eye className="h-3.5 w-3.5 text-zinc-700 dark:text-zinc-300" />
