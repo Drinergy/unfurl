@@ -114,17 +114,21 @@ describe("Code exporters", () => {
     expect(nextCode).toContain('title: "Tom & Jerry\'s \\"Best\\" <Script>"');
   });
 
-  it("generates an AI fix prompt containing audit findings and reference snippets", () => {
-    const partial = parseMetadataFromHtml(
-      `<head><title>Karl Roque</title></head>`,
+  it("generates a direct AI fix prompt with live-to-target diffs and remaining issues", () => {
+    const baseline = parseMetadataFromHtml(
+      `<head><title>Karl Roque</title><meta name="description" content="Full-stack engineer building developer tools and web apps." /></head>`,
       "https://karlroque.netlify.app"
     );
-    const audit = auditMetadata(partial);
-    const prompt = generateAiFixPrompt(partial, audit);
+    const { nextMeta } = applyQuickFixes(baseline);
+    const audit = auditMetadata(nextMeta);
+    const prompt = generateAiFixPrompt(nextMeta, audit, baseline);
 
     expect(prompt).toContain("https://karlroque.netlify.app");
-    expect(prompt).toContain("Issues to fix:");
-    expect(prompt).toContain("[ERROR] og:image");
+    expect(prompt).toContain("## Changes to apply (live -> target)");
+    expect(prompt).toContain('`og:title`: (missing) -> "Karl Roque"');
+    expect(prompt).toContain('`twitter:card`: (missing) -> "summary_large_image"');
+    expect(prompt).toContain("## Remaining audit issues");
+    expect(prompt).toContain("[ERROR] `og:image`");
     expect(prompt).toContain("```html");
     expect(prompt).toContain("export const metadata: Metadata");
   });

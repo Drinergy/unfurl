@@ -71,6 +71,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
 
   const [activeSource, setActiveSource] = useState<string>(DEFAULT_SAMPLE_RESPONSE.finalUrl);
   const [isSample, setIsSample] = useState<boolean>(!initialUrlParam);
+  const [baselineMeta, setBaselineMeta] = useState<UnfurlMetadata>(DEFAULT_SAMPLE_RESPONSE.meta);
   const [meta, setMeta] = useState<UnfurlMetadata>(DEFAULT_SAMPLE_RESPONSE.meta);
   const [imageHealth, setImageHealth] = useState<ImageHealth>(DEFAULT_SAMPLE_RESPONSE.imageHealth);
   const [activeTab, setActiveTab] = useState<"editor" | "og-builder">("editor");
@@ -137,6 +138,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
         return;
       }
 
+      setBaselineMeta(data.meta);
       setMeta(data.meta);
       setImageHealth(data.imageHealth);
       setUrlInput(data.finalUrl);
@@ -188,6 +190,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
         return;
       }
 
+      setBaselineMeta(data.meta);
       setMeta(data.meta);
       setImageHealth(data.imageHealth);
       setActiveSource(data.finalUrl || "Raw HTML");
@@ -661,6 +664,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
             <PlatformPreviews meta={meta} revealKey={revealKey} />
             <CodeExportBar
               meta={meta}
+              baselineMeta={baselineMeta}
               audit={liveAudit}
               format={exportFormat}
               onFormatChange={setExportFormat}

@@ -13,6 +13,7 @@ export type ExportFormat = "html" | "nextjs" | "ai-prompt";
 
 interface CodeExportBarProps {
   meta: UnfurlMetadata;
+  baselineMeta: UnfurlMetadata;
   audit: AuditResult;
   format: ExportFormat;
   onFormatChange: (format: ExportFormat) => void;
@@ -23,6 +24,7 @@ interface CodeExportBarProps {
 
 export function CodeExportBar({
   meta,
+  baselineMeta,
   audit,
   format,
   onFormatChange,
@@ -47,8 +49,8 @@ export function CodeExportBar({
   const snippet = useMemo(() => {
     if (format === "html") return generateHtmlMetaTags(exportMeta);
     if (format === "nextjs") return generateNextJsMetadata(exportMeta);
-    return generateAiFixPrompt(exportMeta, audit);
-  }, [format, exportMeta, audit]);
+    return generateAiFixPrompt(exportMeta, audit, baselineMeta);
+  }, [format, exportMeta, audit, baselineMeta]);
 
   const copyLabel =
     format === "html" ? "Copy HTML" : format === "nextjs" ? "Copy Next.js" : "Copy AI Prompt";

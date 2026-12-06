@@ -154,41 +154,75 @@ export function generateNextJsMetadata(meta: UnfurlMetadata): string {
   return lines.join("\n");
 }
 
+const PROMPT_DIFF_FIELDS: Array<{ key: keyof UnfurlMetadata; label: string }> = [
+  { key: "title", label: "<title>" },
+  { key: "description", label: "meta description" },
+  { key: "ogTitle", label: "og:title" },
+  { key: "ogDescription", label: "og:description" },
+  { key: "ogImage", label: "og:image" },
+  { key: "ogUrl", label: "og:url" },
+  { key: "canonicalUrl", label: "canonical" },
+  { key: "ogSiteName", label: "og:site_name" },
+  { key: "twitterCard", label: "twitter:card" },
+  { key: "twitterSite", label: "twitter:site" },
+];
+
 /**
- * Generates a structured, copy-ready prompt users can paste into their AI coding assistant
- * (Cursor, Claude Code, Antigravity, Copilot, etc.) to fix all audit issues automatically.
+ * Generates a direct, agent-ready prompt grounded in the user's actual edits/quick-fixes
+ * (comparing baseline scraped metadata vs. target metadata) plus any remaining audit issues.
  */
-export function generateAiFixPrompt(meta: UnfurlMetadata, audit: AuditResult): string {
-  const targetUrl = meta.ogUrl.trim() || meta.canonicalUrl.trim() || meta.sourceUrl.trim() || "my site";
-  const issues = audit.items.filter((item) => item.status !== "pass");
+export function generateAiFixPrompt(
+  meta: UnfurlMetadata,
+  audit: AuditResult,
+  baselineMeta?: UnfurlMetadata
+): string {
+  const targetUrl =
+    meta.ogUrl.trim() || meta.canonicalUrl.trim() || meta.sourceUrl.trim() || "this site";
+  const remainingIssues = audit.items.filter((item) => item.status !== "pass");
+
+  const changes: string[] = [];
+  if (baselineMeta) {
+    for (const { key, label } of PROMPT_DIFF_FIELDS) {
+      const before = String(baselineMeta[key] ?? "").trim();
+      const after = String(meta[key] ?? "").trim();
+      if (before !== after) {
+        const beforeDisplay = before ? JSON.stringify(before) : "(missing)";
+        const afterDisplay = after ? JSON.stringify(after) : "(removed)";
+        changes.push(`- \`${label}\`: ${beforeDisplay} -> ${afterDisplay}`);
+      }
+    }
+  }
 
   const lines: string[] = [
-    `Update the Open Graph, Twitter Card, and SEO meta tags for ${targetUrl} based on this Unfurl audit (current score: ${audit.score}/100).`,
-    "",
-    "Instructions:",
-    "1. Detect this project's framework (e.g., Next.js App Router `metadata`, static HTML `<head>`, Astro, Nuxt, etc.) and apply the metadata using its native convention.",
-    "2. Fix every issue listed below without breaking existing layout, routing, or page-specific overrides.",
-    "3. Ensure `og:image` and `twitter:image` use an absolute HTTPS URL (1200×630 recommended, under 5 MB).",
+    `Update the Open Graph, Twitter Card, and SEO metadata for ${targetUrl}.`,
   ];
 
-  if (issues.length > 0) {
-    lines.push("", "Issues to fix:");
-    for (const item of issues) {
-      const severity = item.status === "error" ? "ERROR" : "WARNING";
-      lines.push(`- [${severity}] ${item.label}: ${item.message}`);
+  if (changes.length > 0) {
+    lines.push("", "## Changes to apply (live -> target)", ...changes);
+  }
+
+  if (remainingIssues.length > 0) {
+    lines.push("", `## Remaining audit issues (score: ${audit.score}/100)`);
+    for (const item of remainingIssues) {
+      const severity = item.status === "error" ? "ERROR" : "WARN";
+      lines.push(`- [${severity}] \`${item.label}\`: ${item.message}`);
     }
-  } else {
-    lines.push("", "All core checks pass — apply the exact target metadata below:");
   }
 
   lines.push(
     "",
-    "Target HTML reference:",
+    "## Implementation rules",
+    "- Locate this repository's root layout or document `<head>` and apply the metadata using the framework's native API (e.g., Next.js App Router `export const metadata`, Astro/HTML `<head>`, Nuxt `useSeoMeta`).",
+    "- Preserve existing dynamic per-page metadata overrides; only update defaults or the specific page matching this URL.",
+    "- Keep `og:image`, `twitter:image`, `og:url`, and `canonical` as absolute `https://` URLs (1200×630 recommended, under 5 MB).",
+    "- After editing, verify the build/typecheck passes and confirm the rendered `<head>` contains every target tag below.",
+    "",
+    "## Exact target tags (HTML)",
     "```html",
     generateHtmlMetaTags(meta),
     "```",
     "",
-    "Target Next.js App Router reference:",
+    "## Exact target tags (Next.js App Router)",
     "```ts",
     generateNextJsMetadata(meta),
     "```"
