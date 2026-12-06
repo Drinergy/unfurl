@@ -34,6 +34,7 @@ import { AiFixPromptModal } from "./AiFixPromptModal";
 import { CodeExportBar } from "./CodeExportBar";
 import { HealthAuditStrip, type QuickFixFeedback } from "./HealthAuditStrip";
 import { HowItWorksModal } from "./HowItWorksModal";
+import { LegalModal, type LegalDocType } from "./LegalModal";
 import { MetaEditor } from "./MetaEditor";
 import { OgImageBuilder } from "./OgImageBuilder";
 import { PlatformPreviews } from "./PlatformPreviews";
@@ -99,6 +100,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
 
   const [darkMode, setDarkMode] = useState(false);
   const [howItWorksOpen, setHowItWorksOpen] = useState(false);
+  const [legalDoc, setLegalDoc] = useState<LegalDocType | null>(null);
   const [copiedShare, setCopiedShare] = useState(false);
 
   const fieldRefs = useRef<Partial<Record<keyof UnfurlMetadata, HTMLElement | null>>>({});
@@ -739,22 +741,28 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
 
         {/* Minimal Footer */}
         <footer className="mt-14 flex flex-wrap items-center justify-between gap-2 border-t border-[#E4E4E7] pt-6 text-xs text-zinc-500 dark:border-zinc-800">
-          <span>
-            Unfurl is stateless and stores zero URLs or metadata. Built with Next.js &amp;{" "}
-            <code className="font-mono">next/og</code>.
-          </span>
-          <a
-            href={GITHUB_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="font-mono hover:text-[#09090B] hover:underline dark:hover:text-white"
-          >
-            Drinergy/unfurl
-          </a>
+          <span>Unfurl is stateless and stores zero URLs or metadata.</span>
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => setLegalDoc("privacy")}
+              className="transition hover:text-[#09090B] hover:underline dark:hover:text-white"
+            >
+              Privacy
+            </button>
+            <button
+              type="button"
+              onClick={() => setLegalDoc("terms")}
+              className="transition hover:text-[#09090B] hover:underline dark:hover:text-white"
+            >
+              Terms
+            </button>
+          </div>
         </footer>
       </main>
 
       <HowItWorksModal open={howItWorksOpen} onClose={() => setHowItWorksOpen(false)} />
+      <LegalModal doc={legalDoc} onClose={() => setLegalDoc(null)} />
       <AiFixPromptModal
         open={aiPromptOpen}
         onClose={() => setAiPromptOpen(false)}
