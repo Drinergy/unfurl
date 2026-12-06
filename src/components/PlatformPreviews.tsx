@@ -10,15 +10,21 @@ interface PlatformPreviewsProps {
   revealKey: number;
 }
 
-const PLATFORMS: Array<{ id: PreviewPlatform; label: string; group: string }> = [
-  { id: "x", label: "X (Twitter)", group: "Social" },
-  { id: "facebook", label: "Facebook", group: "Social" },
-  { id: "linkedin", label: "LinkedIn", group: "Social" },
-  { id: "discord", label: "Discord", group: "Messaging" },
-  { id: "slack", label: "Slack", group: "Messaging" },
-  { id: "whatsapp", label: "WhatsApp / iMessage", group: "Messaging" },
-  { id: "google-desktop", label: "Google Desktop", group: "Search" },
-  { id: "google-mobile", label: "Google Mobile", group: "Search" },
+const PLATFORMS: Array<{
+  id: PreviewPlatform;
+  shortLabel: string;
+  label: string;
+  group: string;
+  specHint: string;
+}> = [
+  { id: "x", shortLabel: "X", label: "X (Twitter)", group: "Social", specHint: "1.91:1 large card" },
+  { id: "facebook", shortLabel: "Facebook", label: "Facebook", group: "Social", specHint: "1200×630 feed card" },
+  { id: "linkedin", shortLabel: "LinkedIn", label: "LinkedIn", group: "Social", specHint: "1.91:1 post card" },
+  { id: "discord", shortLabel: "Discord", label: "Discord", group: "Messaging", specHint: "Rich embed" },
+  { id: "slack", shortLabel: "Slack", label: "Slack", group: "Messaging", specHint: "Link unfurl" },
+  { id: "whatsapp", shortLabel: "WhatsApp", label: "WhatsApp / iMessage", group: "Messaging", specHint: "Chat bubble" },
+  { id: "google-desktop", shortLabel: "Google", label: "Google Desktop", group: "Search", specHint: "SERP snippet" },
+  { id: "google-mobile", shortLabel: "Mobile", label: "Google Mobile", group: "Search", specHint: "Mobile SERP" },
 ];
 
 function getDisplayImage(meta: UnfurlMetadata): string | null {
@@ -89,11 +95,11 @@ function PreviewCard({ platform, meta }: { platform: PreviewPlatform; meta: Unfu
       const isSummarySmall = meta.twitterCard === "summary";
       if (isSummarySmall) {
         return (
-          <div className="flex overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white dark:border-zinc-800 dark:bg-[#111113]">
+          <div className="flex overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white shadow-xs dark:border-zinc-800 dark:bg-[#111113]">
             <div className="w-28 shrink-0 border-r border-[#E4E4E7] dark:border-zinc-800">
               <CardImage key={image ?? "empty"} src={image} alt={title} aspectClass="h-full min-h-[112px]" />
             </div>
-            <div className="flex min-w-0 flex-1 flex-col justify-center p-3">
+            <div className="flex min-w-0 flex-1 flex-col justify-center p-3.5">
               <span className="truncate text-xs text-zinc-500">{domain}</span>
               <h4 className="mt-0.5 line-clamp-1 text-sm font-medium text-[#09090B] dark:text-[#FAFAFA]">
                 {meta.twitterTitle || title}
@@ -107,23 +113,23 @@ function PreviewCard({ platform, meta }: { platform: PreviewPlatform; meta: Unfu
       }
 
       return (
-        <div className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white dark:border-zinc-800 dark:bg-[#111113]">
+        <div className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white shadow-xs dark:border-zinc-800 dark:bg-[#111113]">
           <div className="relative">
             <CardImage key={image ?? "empty"} src={image} alt={title} />
-            <span className="absolute bottom-2.5 left-2.5 max-w-[85%] truncate rounded bg-black/75 px-2 py-0.5 text-xs font-medium text-white">
+            <span className="absolute bottom-3 left-3 max-w-[88%] truncate rounded-md bg-black/75 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-xs">
               {meta.twitterTitle || title}
             </span>
           </div>
-          <div className="px-3 py-2 text-xs text-zinc-500 dark:text-zinc-400">From {domain}</div>
+          <div className="px-3.5 py-2.5 text-xs text-zinc-500 dark:text-zinc-400">From {domain}</div>
         </div>
       );
     }
 
     case "facebook":
       return (
-        <div className="overflow-hidden rounded-lg border border-[#E4E4E7] bg-[#F4F4F5] dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="overflow-hidden rounded-xl border border-[#E4E4E7] bg-[#F4F4F5] shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
           <CardImage key={image ?? "empty"} src={image} alt={title} />
-          <div className="border-t border-[#E4E4E7] px-3.5 py-2.5 dark:border-zinc-800">
+          <div className="border-t border-[#E4E4E7] px-4 py-3 dark:border-zinc-800">
             <div className="truncate font-mono text-[11px] uppercase tracking-wide text-zinc-500">
               {domain}
             </div>
@@ -137,9 +143,9 @@ function PreviewCard({ platform, meta }: { platform: PreviewPlatform; meta: Unfu
 
     case "linkedin":
       return (
-        <div className="overflow-hidden rounded-lg border border-[#E4E4E7] bg-white dark:border-zinc-800 dark:bg-[#111113]">
+        <div className="overflow-hidden rounded-xl border border-[#E4E4E7] bg-white shadow-xs dark:border-zinc-800 dark:bg-[#111113]">
           <CardImage key={image ?? "empty"} src={image} alt={title} />
-          <div className="border-t border-[#E4E4E7] bg-zinc-50 px-3.5 py-2.5 dark:border-zinc-800 dark:bg-zinc-900/70">
+          <div className="border-t border-[#E4E4E7] bg-zinc-50 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900/70">
             <h4 className="line-clamp-2 text-sm font-semibold leading-snug text-[#09090B] dark:text-[#FAFAFA]">
               {title}
             </h4>
@@ -150,7 +156,7 @@ function PreviewCard({ platform, meta }: { platform: PreviewPlatform; meta: Unfu
 
     case "discord":
       return (
-        <div className="rounded-md border border-[#E4E4E7] border-l-4 border-l-zinc-900 bg-zinc-50 p-3.5 dark:border-zinc-800 dark:border-l-zinc-200 dark:bg-zinc-900/80">
+        <div className="rounded-lg border border-[#E4E4E7] border-l-4 border-l-zinc-900 bg-white p-4 shadow-xs dark:border-zinc-800 dark:border-l-zinc-200 dark:bg-[#111113]">
           <div className="text-xs text-zinc-500 dark:text-zinc-400">{siteName}</div>
           <h4 className="mt-1 line-clamp-2 text-sm font-semibold text-[#09090B] underline-offset-2 hover:underline dark:text-[#FAFAFA]">
             {title}
@@ -166,7 +172,7 @@ function PreviewCard({ platform, meta }: { platform: PreviewPlatform; meta: Unfu
 
     case "slack":
       return (
-        <div className="flex gap-3 rounded-lg border border-[#E4E4E7] bg-white p-3.5 dark:border-zinc-800 dark:bg-[#111113]">
+        <div className="flex gap-3 rounded-xl border border-[#E4E4E7] bg-white p-4 shadow-xs dark:border-zinc-800 dark:bg-[#111113]">
           <div className="w-1 shrink-0 rounded-full bg-zinc-300 dark:bg-zinc-700" />
           <div className="min-w-0 flex-1">
             <div className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{siteName}</div>
@@ -174,7 +180,7 @@ function PreviewCard({ platform, meta }: { platform: PreviewPlatform; meta: Unfu
               {title}
             </h4>
             <p className="mt-0.5 line-clamp-2 text-xs text-zinc-600 dark:text-zinc-400">{desc}</p>
-            <div className="mt-2.5 max-w-[320px] overflow-hidden rounded-md border border-[#E4E4E7] dark:border-zinc-800">
+            <div className="mt-2.5 max-w-[340px] overflow-hidden rounded-md border border-[#E4E4E7] dark:border-zinc-800">
               <CardImage key={image ?? "empty"} src={image} alt={title} />
             </div>
           </div>
@@ -183,10 +189,10 @@ function PreviewCard({ platform, meta }: { platform: PreviewPlatform; meta: Unfu
 
     case "whatsapp":
       return (
-        <div className="mx-auto max-w-[340px] rounded-2xl border border-[#E4E4E7] bg-zinc-50 p-2 dark:border-zinc-800 dark:bg-zinc-900">
-          <div className="overflow-hidden rounded-xl border border-[#E4E4E7] bg-white dark:border-zinc-800 dark:bg-[#111113]">
+        <div className="mx-auto max-w-[360px] rounded-2xl border border-[#E4E4E7] bg-white p-2.5 shadow-xs dark:border-zinc-800 dark:bg-[#111113]">
+          <div className="overflow-hidden rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] dark:border-zinc-800 dark:bg-zinc-900">
             <CardImage key={image ?? "empty"} src={image} alt={title} />
-            <div className="p-2.5">
+            <div className="p-3">
               <h4 className="line-clamp-2 text-[13px] font-semibold leading-snug text-[#09090B] dark:text-[#FAFAFA]">
                 {title}
               </h4>
@@ -194,7 +200,7 @@ function PreviewCard({ platform, meta }: { platform: PreviewPlatform; meta: Unfu
               <div className="mt-1 truncate font-mono text-[11px] text-zinc-400">{domain}</div>
             </div>
           </div>
-          <div className="mt-1.5 flex items-center justify-between px-1">
+          <div className="mt-2 flex items-center justify-between px-1">
             <span className="truncate font-mono text-[11px] text-zinc-500">{fullUrl}</span>
             <span className="font-mono text-[10px] text-zinc-400">09:41</span>
           </div>
@@ -203,9 +209,9 @@ function PreviewCard({ platform, meta }: { platform: PreviewPlatform; meta: Unfu
 
     case "google-desktop":
       return (
-        <div className="rounded-xl border border-[#E4E4E7] bg-white p-4 dark:border-zinc-800 dark:bg-[#111113]">
-          <div className="flex items-center gap-2">
-            <div className="flex h-6 w-6 items-center justify-center rounded-full border border-[#E4E4E7] bg-zinc-50 font-mono text-[11px] font-semibold text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+        <div className="rounded-xl border border-[#E4E4E7] bg-white p-5 shadow-xs dark:border-zinc-800 dark:bg-[#111113]">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-7 w-7 items-center justify-center rounded-full border border-[#E4E4E7] bg-zinc-50 font-mono text-xs font-semibold text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
               {domain[0]?.toUpperCase() ?? "U"}
             </div>
             <div className="min-w-0">
@@ -215,10 +221,10 @@ function PreviewCard({ platform, meta }: { platform: PreviewPlatform; meta: Unfu
               <div className="truncate font-mono text-[11px] text-zinc-500">{fullUrl}</div>
             </div>
           </div>
-          <h4 className="mt-2 line-clamp-1 text-lg font-medium text-[#09090B] underline decoration-zinc-300 underline-offset-4 dark:text-[#FAFAFA] dark:decoration-zinc-700">
+          <h4 className="mt-2.5 line-clamp-1 text-lg font-medium tracking-tight text-[#09090B] underline decoration-zinc-300 underline-offset-4 dark:text-[#FAFAFA] dark:decoration-zinc-700">
             {meta.title || title}
           </h4>
-          <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-zinc-600 dark:text-zinc-400">
+          <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-zinc-600 dark:text-zinc-400">
             {meta.description || desc}
           </p>
         </div>
@@ -226,19 +232,19 @@ function PreviewCard({ platform, meta }: { platform: PreviewPlatform; meta: Unfu
 
     case "google-mobile":
       return (
-        <div className="mx-auto max-w-[360px] rounded-2xl border border-[#E4E4E7] bg-white p-3.5 dark:border-zinc-800 dark:bg-[#111113]">
+        <div className="mx-auto max-w-[360px] rounded-2xl border border-[#E4E4E7] bg-white p-4 shadow-xs dark:border-zinc-800 dark:bg-[#111113]">
           <div className="flex items-center gap-2">
-            <div className="flex h-5 w-5 items-center justify-center rounded-full border border-[#E4E4E7] bg-zinc-50 font-mono text-[10px] font-semibold text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+            <div className="flex h-6 w-6 items-center justify-center rounded-full border border-[#E4E4E7] bg-zinc-50 font-mono text-[10px] font-semibold text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
               {domain[0]?.toUpperCase() ?? "U"}
             </div>
             <div className="min-w-0">
-              <div className="truncate text-[11px] font-medium text-[#09090B] dark:text-[#FAFAFA]">
+              <div className="truncate text-xs font-medium text-[#09090B] dark:text-[#FAFAFA]">
                 {siteName}
               </div>
               <div className="truncate font-mono text-[10px] text-zinc-500">{domain}</div>
             </div>
           </div>
-          <div className="mt-2 flex items-start gap-3">
+          <div className="mt-2.5 flex items-start gap-3">
             <div className="min-w-0 flex-1">
               <h4 className="line-clamp-2 text-[15px] font-medium leading-snug text-[#09090B] dark:text-[#FAFAFA]">
                 {meta.title || title}
@@ -259,93 +265,117 @@ function PreviewCard({ platform, meta }: { platform: PreviewPlatform; meta: Unfu
 }
 
 export function PlatformPreviews({ meta, revealKey }: PlatformPreviewsProps) {
-  const [viewMode, setViewMode] = useState<"grid" | "focus">("grid");
+  const [viewMode, setViewMode] = useState<"focus" | "grid">("focus");
   const [focusedPlatform, setFocusedPlatform] = useState<PreviewPlatform>("x");
 
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-            Live Previews
-          </h2>
-          <span className="font-mono text-[11px] text-zinc-400">8 surfaces</span>
-        </div>
+  const activePlatformMeta = PLATFORMS.find((p) => p.id === focusedPlatform) ?? PLATFORMS[0];
 
-        <div className="inline-flex rounded-lg border border-[#E4E4E7] bg-white p-0.5 dark:border-zinc-800 dark:bg-[#111113]">
-          <button
-            type="button"
-            onClick={() => setViewMode("grid")}
-            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition ${
-              viewMode === "grid"
-                ? "bg-[#09090B] text-white dark:bg-white dark:text-[#09090B]"
-                : "text-zinc-600 hover:text-[#09090B] dark:text-zinc-400 dark:hover:text-white"
-            }`}
-          >
-            <LayoutGrid className="h-3.5 w-3.5" />
-            Grid
-          </button>
+  return (
+    <div className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white shadow-xs dark:border-zinc-800 dark:bg-[#111113]">
+      {/* Studio Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4E4E7] px-4 py-3 dark:border-zinc-800">
+        {viewMode === "focus" ? (
+          <div className="flex flex-wrap items-center gap-1">
+            {PLATFORMS.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setFocusedPlatform(p.id)}
+                className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                  focusedPlatform === p.id
+                    ? "bg-[#09090B] text-white dark:bg-white dark:text-[#09090B]"
+                    : "text-zinc-600 hover:bg-zinc-100 hover:text-[#09090B] dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white"
+                }`}
+              >
+                {p.shortLabel}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold text-[#09090B] dark:text-[#FAFAFA]">
+              All 8 Platforms
+            </span>
+            <span className="font-mono text-[11px] text-zinc-400">
+              Social · Messaging · Search
+            </span>
+          </div>
+        )}
+
+        <div className="inline-flex shrink-0 rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] p-0.5 dark:border-zinc-800 dark:bg-zinc-950">
           <button
             type="button"
             onClick={() => setViewMode("focus")}
             className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition ${
               viewMode === "focus"
-                ? "bg-[#09090B] text-white dark:bg-white dark:text-[#09090B]"
-                : "text-zinc-600 hover:text-[#09090B] dark:text-zinc-400 dark:hover:text-white"
+                ? "bg-white text-[#09090B] shadow-2xs dark:bg-zinc-800 dark:text-white"
+                : "text-zinc-500 hover:text-[#09090B] dark:text-zinc-400 dark:hover:text-white"
             }`}
           >
-            <Maximize2 className="h-3.5 w-3.5" />
+            <Maximize2 className="h-3 w-3" />
             Focus
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode("grid")}
+            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition ${
+              viewMode === "grid"
+                ? "bg-white text-[#09090B] shadow-2xs dark:bg-zinc-800 dark:text-white"
+                : "text-zinc-500 hover:text-[#09090B] dark:text-zinc-400 dark:hover:text-white"
+            }`}
+          >
+            <LayoutGrid className="h-3 w-3" />
+            Grid (8)
           </button>
         </div>
       </div>
 
-      {viewMode === "focus" && (
-        <div className="flex flex-wrap gap-1.5">
-          {PLATFORMS.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => setFocusedPlatform(p.id)}
-              className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
-                focusedPlatform === p.id
-                  ? "border-[#09090B] bg-[#09090B] text-white dark:border-white dark:bg-white dark:text-[#09090B]"
-                  : "border-[#E4E4E7] bg-white text-zinc-600 hover:border-zinc-400 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-400"
-              }`}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div
-        key={revealKey}
-        className={
-          viewMode === "grid"
-            ? "animate-unfurl grid grid-cols-1 gap-4 xl:grid-cols-2"
-            : "animate-unfurl"
-        }
-      >
-        {(viewMode === "grid"
-          ? PLATFORMS
-          : PLATFORMS.filter((p) => p.id === focusedPlatform)
-        ).map((p) => (
-          <div
-            key={p.id}
-            className="rounded-xl border border-[#E4E4E7] bg-white p-4 dark:border-zinc-800 dark:bg-[#111113]"
-          >
-            <div className="mb-3 flex items-center justify-between">
-              <span className="text-xs font-medium text-[#09090B] dark:text-[#FAFAFA]">
-                {p.label}
-              </span>
-              <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
-                {p.group}
+      {/* Studio Preview Stage */}
+      <div className="bg-preview-dots bg-[#FAFAFA]/70 p-5 sm:p-8 dark:bg-zinc-950/60">
+        {viewMode === "focus" ? (
+          <div key={`${revealKey}-${focusedPlatform}`} className="animate-unfurl mx-auto max-w-xl">
+            <div className="mb-3 flex items-center justify-between px-1">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold text-[#09090B] dark:text-[#FAFAFA]">
+                  {activePlatformMeta.label}
+                </span>
+                <span className="rounded-full border border-[#E4E4E7] bg-white px-2 py-0.5 font-mono text-[10px] text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                  {activePlatformMeta.group}
+                </span>
+              </div>
+              <span className="font-mono text-[11px] text-zinc-400">
+                {activePlatformMeta.specHint}
               </span>
             </div>
-            <PreviewCard platform={p.id} meta={meta} />
+            <PreviewCard platform={focusedPlatform} meta={meta} />
           </div>
-        ))}
+        ) : (
+          <div key={revealKey} className="animate-unfurl grid grid-cols-1 gap-4 xl:grid-cols-2">
+            {PLATFORMS.map((p) => (
+              <div
+                key={p.id}
+                className="rounded-xl border border-[#E4E4E7] bg-white/95 p-4 shadow-2xs dark:border-zinc-800 dark:bg-[#111113]"
+              >
+                <div className="mb-3 flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFocusedPlatform(p.id);
+                      setViewMode("focus");
+                    }}
+                    className="text-xs font-semibold text-[#09090B] hover:underline dark:text-[#FAFAFA]"
+                  >
+                    {p.label}
+                  </button>
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+                    {p.group}
+                  </span>
+                </div>
+                <PreviewCard platform={p.id} meta={meta} />
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

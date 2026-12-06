@@ -42,10 +42,23 @@ export function CodeExportBar({ meta }: CodeExportBarProps) {
   }
 
   return (
-    <div className="sticky bottom-4 z-20 rounded-xl border border-[#E4E4E7] bg-white/95 shadow-sm backdrop-blur dark:border-zinc-800 dark:bg-[#111113]/95">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-        <div className="flex items-center gap-2">
-          <Code2 className="h-4 w-4 text-zinc-500" />
+    <div className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white shadow-xs dark:border-zinc-800 dark:bg-[#111113]">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <div className="flex items-center gap-3">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400">
+            <Code2 className="h-4 w-4" />
+          </div>
+          <div>
+            <div className="text-xs font-semibold text-[#09090B] dark:text-[#FAFAFA]">
+              Export Ready-to-Paste Tags
+            </div>
+            <div className="font-mono text-[11px] text-zinc-500">
+              Synced live with your Meta Editor
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] p-0.5 dark:border-zinc-800 dark:bg-zinc-950">
             <button
               type="button"
@@ -56,7 +69,7 @@ export function CodeExportBar({ meta }: CodeExportBarProps) {
                   : "text-zinc-600 hover:text-[#09090B] dark:text-zinc-400 dark:hover:text-white"
               }`}
             >
-              HTML &lt;meta&gt;
+              HTML
             </button>
             <button
               type="button"
@@ -67,19 +80,17 @@ export function CodeExportBar({ meta }: CodeExportBarProps) {
                   : "text-zinc-600 hover:text-[#09090B] dark:text-zinc-400 dark:hover:text-white"
               }`}
             >
-              Next.js metadata
+              Next.js
             </button>
           </div>
-        </div>
 
-        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setOpen((prev) => !prev)}
             className="inline-flex items-center gap-1 rounded-lg border border-[#E4E4E7] px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-900"
           >
-            {open ? "Hide Code" : "View Code"}
-            {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
+            {open ? "Hide" : "Preview"}
+            {open ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
           </button>
 
           <button
@@ -94,8 +105,8 @@ export function CodeExportBar({ meta }: CodeExportBarProps) {
       </div>
 
       {open && (
-        <div className="border-t border-[#E4E4E7] p-3 dark:border-zinc-800">
-          <pre className="max-h-72 overflow-auto rounded-lg bg-[#FAFAFA] p-3 font-mono text-xs leading-relaxed text-[#09090B] dark:bg-zinc-950 dark:text-zinc-200">
+        <div className="border-t border-[#E4E4E7] bg-[#FAFAFA] p-4 dark:border-zinc-800 dark:bg-zinc-950">
+          <pre className="max-h-72 overflow-auto font-mono text-xs leading-relaxed text-[#09090B] dark:text-zinc-200">
             <code>{snippet}</code>
           </pre>
         </div>

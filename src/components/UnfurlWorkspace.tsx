@@ -4,15 +4,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
+  ArrowRight,
   Check,
   Code,
   ExternalLink,
+  Eye,
   Github,
   Globe,
   HelpCircle,
   Loader2,
   Moon,
   Share2,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Sun,
@@ -35,11 +38,11 @@ function buildDebuggerLinks(targetUrl: string) {
   const encoded = encodeURIComponent(targetUrl);
   return [
     {
-      label: "Facebook Sharing Debugger",
+      label: "Facebook Debugger",
       href: `https://developers.facebook.com/tools/debug/?q=${encoded}`,
     },
     {
-      label: "LinkedIn Post Inspector",
+      label: "LinkedIn Inspector",
       href: `https://www.linkedin.com/post-inspector/inspect/${encoded}`,
     },
     {
@@ -47,6 +50,14 @@ function buildDebuggerLinks(targetUrl: string) {
       href: "https://cards-dev.twitter.com/validator",
     },
   ];
+}
+
+function getHostnameLabel(raw: string): string {
+  try {
+    return new URL(raw).hostname.replace(/^www\./, "");
+  } catch {
+    return raw || "localhost";
+  }
 }
 
 export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string }) {
@@ -58,6 +69,8 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
     null
   );
 
+  const [activeSource, setActiveSource] = useState<string>(DEFAULT_SAMPLE_RESPONSE.finalUrl);
+  const [isSample, setIsSample] = useState<boolean>(!initialUrlParam);
   const [meta, setMeta] = useState<UnfurlMetadata>(DEFAULT_SAMPLE_RESPONSE.meta);
   const [imageHealth, setImageHealth] = useState<ImageHealth>(DEFAULT_SAMPLE_RESPONSE.imageHealth);
   const [activeTab, setActiveTab] = useState<"editor" | "og-builder">("editor");
@@ -70,10 +83,8 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
 
   const fieldRefs = useRef<Partial<Record<keyof UnfurlMetadata, HTMLElement | null>>>({});
 
-  // Live audit recalculation whenever metadata changes in the editor
   const liveAudit = useMemo(() => auditMetadata(meta, imageHealth), [meta, imageHealth]);
 
-  // Theme initialization
   useEffect(() => {
     const saved = window.localStorage.getItem("unfurl-theme");
     const prefersDark =
@@ -125,6 +136,8 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
       setMeta(data.meta);
       setImageHealth(data.imageHealth);
       setUrlInput(data.finalUrl);
+      setActiveSource(data.finalUrl);
+      setIsSample(false);
       setRevealKey((k) => k + 1);
 
       if (syncQuery && typeof window !== "undefined") {
@@ -172,6 +185,8 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
 
       setMeta(data.meta);
       setImageHealth(data.imageHealth);
+      setActiveSource(data.finalUrl || "Raw HTML");
+      setIsSample(false);
       setRevealKey((k) => k + 1);
     } catch {
       setErrorState({
@@ -183,7 +198,6 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
     }
   }, []);
 
-  // Auto-unfurl ONLY when ?url= query parameter is explicitly present
   useEffect(() => {
     if (initialUrlParam && initialUrlParam.trim()) {
       void analyzeUrl(initialUrlParam, false);
@@ -213,15 +227,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
   }
 
   function syncOgFromMeta() {
-    let domain = "unfurl.dev";
-    try {
-      domain = new URL(meta.ogUrl || meta.canonicalUrl || meta.sourceUrl).hostname.replace(
-        /^www\./,
-        ""
-      );
-    } catch {
-      // keep default
-    }
+    const domain = getHostnameLabel(meta.ogUrl || meta.canonicalUrl || meta.sourceUrl);
     setOgState((prev) => ({
       ...prev,
       title: (meta.ogTitle || meta.title || prev.title).slice(0, 100),
@@ -254,8 +260,8 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
   return (
     <div className="min-h-screen bg-[#FAFAFA] text-[#09090B] dark:bg-[#09090B] dark:text-[#FAFAFA]">
       {/* 1. Minimal Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-[#E4E4E7] bg-[#FAFAFA]/90 backdrop-blur dark:border-zinc-800 dark:bg-[#09090B]/90">
-        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between px-4 sm:px-6">
+      <header className="sticky top-0 z-30 border-b border-[#E4E4E7]/80 bg-[#FAFAFA]/85 backdrop-blur-md dark:border-zinc-800/80 dark:bg-[#09090B]/85">
+        <div className="mx-auto flex h-14 max-w-[1380px] items-center justify-between px-4 sm:px-6">
           <Link href="/" className="focus:outline-none">
             <UnfurlLogo />
           </Link>
@@ -265,10 +271,10 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
               type="button"
               onClick={handleShareLink}
               title="Copy shareable audit link"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-300 dark:hover:bg-zinc-900"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-300 dark:hover:bg-zinc-900"
             >
               {copiedShare ? <Check className="h-3.5 w-3.5" /> : <Share2 className="h-3.5 w-3.5" />}
-              <span className="hidden sm:inline">{copiedShare ? "Link Copied" : "Share"}</span>
+              <span className="hidden sm:inline">{copiedShare ? "Copied Link" : "Share"}</span>
             </button>
 
             <button
@@ -276,7 +282,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
               onClick={() => setHowItWorksOpen(true)}
               title="How it works"
               aria-label="How it works"
-              className="rounded-lg border border-[#E4E4E7] bg-white p-2 text-zinc-600 transition hover:bg-zinc-50 hover:text-[#09090B] dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white"
+              className="rounded-lg border border-[#E4E4E7] bg-white p-2 text-zinc-600 transition hover:border-zinc-300 hover:text-[#09090B] dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-400 dark:hover:text-white"
             >
               <HelpCircle className="h-4 w-4" />
             </button>
@@ -286,7 +292,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
               onClick={toggleTheme}
               title={darkMode ? "Switch to light mode" : "Switch to dark mode"}
               aria-label="Toggle theme"
-              className="rounded-lg border border-[#E4E4E7] bg-white p-2 text-zinc-600 transition hover:bg-zinc-50 hover:text-[#09090B] dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white"
+              className="rounded-lg border border-[#E4E4E7] bg-white p-2 text-zinc-600 transition hover:border-zinc-300 hover:text-[#09090B] dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-400 dark:hover:text-white"
             >
               {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
@@ -297,7 +303,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
               rel="noreferrer"
               title="View on GitHub"
               aria-label="GitHub repository"
-              className="rounded-lg border border-[#E4E4E7] bg-white p-2 text-zinc-600 transition hover:bg-zinc-50 hover:text-[#09090B] dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white"
+              className="rounded-lg border border-[#E4E4E7] bg-white p-2 text-zinc-600 transition hover:border-zinc-300 hover:text-[#09090B] dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-400 dark:hover:text-white"
             >
               <Github className="h-4 w-4" />
             </a>
@@ -305,152 +311,222 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1440px] px-4 pb-16 pt-8 sm:px-6">
-        {/* 2. Command Hero */}
-        <section className="mx-auto max-w-3xl text-center">
-          <h1 className="text-2xl font-semibold tracking-tight text-[#09090B] sm:text-3xl dark:text-[#FAFAFA]">
-            Inspect, audit, and generate Open Graph cards.
-          </h1>
+      {/* 2. Editorial Command Hero */}
+      <section className="relative overflow-hidden border-b border-[#E4E4E7] bg-white/60 dark:border-zinc-800/80 dark:bg-[#09090B]">
+        <div
+          aria-hidden="true"
+          className="bg-hero-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_70%_70%_at_50%_30%,#000_55%,transparent_100%)]"
+        />
 
-          {/* Mode Switcher */}
-          <div className="mt-4 inline-flex rounded-full border border-[#E4E4E7] bg-white p-0.5 dark:border-zinc-800 dark:bg-[#111113]">
-            <button
-              type="button"
-              onClick={() => {
-                setInputMode("url");
-                setErrorState(null);
-              }}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-medium transition ${
-                inputMode === "url"
-                  ? "bg-[#09090B] text-white dark:bg-white dark:text-[#09090B]"
-                  : "text-zinc-600 hover:text-[#09090B] dark:text-zinc-400 dark:hover:text-white"
-              }`}
-            >
-              <Globe className="h-3.5 w-3.5" />
-              URL
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setInputMode("html");
-                setErrorState(null);
-              }}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-medium transition ${
-                inputMode === "html"
-                  ? "bg-[#09090B] text-white dark:bg-white dark:text-[#09090B]"
-                  : "text-zinc-600 hover:text-[#09090B] dark:text-zinc-400 dark:hover:text-white"
-              }`}
-            >
-              <Code className="h-3.5 w-3.5" />
-              Raw HTML
-            </button>
+        <div className="relative mx-auto max-w-3xl px-4 pb-10 pt-12 text-center sm:px-6 sm:pb-12 sm:pt-14">
+          {/* Eyebrow */}
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#E4E4E7] bg-white px-3 py-1 font-mono text-[11px] font-medium tracking-wide text-zinc-600 shadow-2xs dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-400">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            OPEN GRAPH INSPECTOR · FREE OG BUILDER · STATELESS
           </div>
 
-          {/* Primary Input */}
-          {inputMode === "url" ? (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void analyzeUrl(urlInput);
-              }}
-              className="mt-4"
-            >
-              <div className="flex items-center gap-2 rounded-xl border border-[#E4E4E7] bg-white p-1.5 shadow-xs focus-within:border-[#09090B] dark:border-zinc-800 dark:bg-[#111113] dark:focus-within:border-zinc-500">
-                <input
-                  type="text"
-                  value={urlInput}
-                  onChange={(e) => setUrlInput(e.target.value)}
-                  placeholder="https://stripe.com"
-                  aria-label="Target website URL"
-                  className="w-full bg-transparent px-3 py-2 font-mono text-sm text-[#09090B] placeholder:text-zinc-400 focus:outline-none dark:text-[#FAFAFA]"
-                />
+          {/* Display Headline */}
+          <h1 className="mt-5 text-4xl font-semibold leading-[1.08] tracking-[-0.04em] text-[#09090B] sm:text-5xl dark:text-[#FAFAFA]">
+            See how your links unfurl
+            <span className="block text-zinc-400 dark:text-zinc-500">before you ship.</span>
+          </h1>
+
+          {/* Clear Introduction */}
+          <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-zinc-600 sm:text-[15px] dark:text-zinc-400">
+            Paste any URL or <code className="font-mono text-xs text-[#09090B] dark:text-zinc-200">localhost</code>{" "}
+            <code className="font-mono text-xs text-[#09090B] dark:text-zinc-200">&lt;head&gt;</code> to audit
+            Open Graph tags, preview cards across 8 platforms, copy HTML or Next.js metadata, and generate
+            free <code className="font-mono text-xs text-[#09090B] dark:text-zinc-200">1200×630</code> OG images.
+          </p>
+
+          {/* Elevated Command Box */}
+          <div className="mx-auto mt-7 max-w-2xl">
+            {/* Mode Switcher */}
+            <div className="mb-3 flex items-center justify-center">
+              <div className="inline-flex rounded-full border border-[#E4E4E7] bg-white p-0.5 shadow-2xs dark:border-zinc-800 dark:bg-[#111113]">
                 <button
-                  type="submit"
-                  disabled={loading}
-                  className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#09090B] px-4 py-2 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:opacity-60 dark:bg-white dark:text-[#09090B] dark:hover:bg-zinc-200"
+                  type="button"
+                  onClick={() => {
+                    setInputMode("url");
+                    setErrorState(null);
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-medium transition ${
+                    inputMode === "url"
+                      ? "bg-[#09090B] text-white dark:bg-white dark:text-[#09090B]"
+                      : "text-zinc-600 hover:text-[#09090B] dark:text-zinc-400 dark:hover:text-white"
+                  }`}
                 >
-                  {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-                  Unfurl
+                  <Globe className="h-3.5 w-3.5" />
+                  Live URL
                 </button>
-              </div>
-
-              {/* Sample Chips */}
-              <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs text-zinc-500">
-                <span>Try:</span>
-                {SAMPLE_CHIPS.map((chip) => (
-                  <button
-                    key={chip.label}
-                    type="button"
-                    onClick={() => {
-                      setUrlInput(chip.url);
-                      void analyzeUrl(chip.url);
-                    }}
-                    className="rounded-full border border-[#E4E4E7] bg-white px-2.5 py-0.5 font-mono text-xs text-zinc-700 transition hover:border-[#09090B] hover:text-[#09090B] dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-300 dark:hover:border-zinc-500 dark:hover:text-white"
-                  >
-                    {chip.label}
-                  </button>
-                ))}
-              </div>
-            </form>
-          ) : (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void analyzeRawHtml(rawHtmlInput);
-              }}
-              className="mt-4 text-left"
-            >
-              <div className="rounded-xl border border-[#E4E4E7] bg-white p-3 shadow-xs focus-within:border-[#09090B] dark:border-zinc-800 dark:bg-[#111113] dark:focus-within:border-zinc-500">
-                <textarea
-                  rows={5}
-                  value={rawHtmlInput}
-                  onChange={(e) => setRawHtmlInput(e.target.value)}
-                  placeholder={`<title>My Localhost App</title>\n<meta name="description" content="Testing meta tags before deploy..." />\n<meta property="og:image" content="https://example.com/og.png" />`}
-                  aria-label="Raw HTML head markup"
-                  className="w-full resize-y bg-transparent font-mono text-xs leading-relaxed text-[#09090B] placeholder:text-zinc-400 focus:outline-none dark:text-[#FAFAFA]"
-                />
-                <div className="mt-2 flex items-center justify-between border-t border-[#E4E4E7] pt-2.5 dark:border-zinc-800">
-                  <span className="text-xs text-zinc-500">
-                    Great for <code className="font-mono">localhost</code> or auth-gated pages.
-                  </span>
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="inline-flex items-center gap-2 rounded-lg bg-[#09090B] px-4 py-1.5 text-xs font-medium text-white transition hover:bg-zinc-800 disabled:opacity-60 dark:bg-white dark:text-[#09090B] dark:hover:bg-zinc-200"
-                  >
-                    {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                    Unfurl HTML
-                  </button>
-                </div>
-              </div>
-            </form>
-          )}
-
-          {errorState && (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50/70 px-4 py-2.5 text-left text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400">
-              <div className="flex items-center gap-2">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>{errorState.message}</span>
-              </div>
-              {errorState.suggestRawHtml && inputMode === "url" && (
                 <button
                   type="button"
                   onClick={() => {
                     setInputMode("html");
                     setErrorState(null);
                   }}
-                  className="shrink-0 font-medium underline"
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-medium transition ${
+                    inputMode === "html"
+                      ? "bg-[#09090B] text-white dark:bg-white dark:text-[#09090B]"
+                      : "text-zinc-600 hover:text-[#09090B] dark:text-zinc-400 dark:hover:text-white"
+                  }`}
                 >
-                  Switch to Raw HTML mode
+                  <Code className="h-3.5 w-3.5" />
+                  Raw HTML (localhost)
                 </button>
-              )}
+              </div>
             </div>
-          )}
-        </section>
 
-        {/* 3. Split-Screen Workspace (40% Left / 60% Right) */}
-        <section className="mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-          {/* Left Column (40% = 5/12) */}
+            {inputMode === "url" ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void analyzeUrl(urlInput);
+                }}
+              >
+                <div className="flex items-center gap-2 rounded-2xl border border-[#E4E4E7] bg-white p-2 shadow-lg shadow-zinc-950/[0.04] ring-1 ring-black/[0.02] transition focus-within:border-[#09090B] dark:border-zinc-800 dark:bg-[#111113] dark:shadow-none dark:focus-within:border-zinc-500">
+                  <input
+                    type="text"
+                    value={urlInput}
+                    onChange={(e) => setUrlInput(e.target.value)}
+                    placeholder="https://stripe.com"
+                    aria-label="Target website URL"
+                    className="w-full bg-transparent px-3 py-2 font-mono text-sm text-[#09090B] placeholder:text-zinc-400 focus:outline-none dark:text-[#FAFAFA]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#09090B] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:opacity-60 dark:bg-white dark:text-[#09090B] dark:hover:bg-zinc-200"
+                  >
+                    {loading ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <>
+                        Unfurl
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                {/* Sample Chips */}
+                <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2 text-xs text-zinc-500">
+                  <span>Try live:</span>
+                  {SAMPLE_CHIPS.map((chip) => (
+                    <button
+                      key={chip.label}
+                      type="button"
+                      onClick={() => {
+                        setUrlInput(chip.url);
+                        void analyzeUrl(chip.url);
+                      }}
+                      className="rounded-full border border-[#E4E4E7] bg-white px-3 py-0.5 font-mono text-xs text-zinc-700 transition hover:border-[#09090B] hover:text-[#09090B] dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-300 dark:hover:border-zinc-500 dark:hover:text-white"
+                    >
+                      {chip.label}
+                    </button>
+                  ))}
+                </div>
+              </form>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void analyzeRawHtml(rawHtmlInput);
+                }}
+                className="text-left"
+              >
+                <div className="rounded-2xl border border-[#E4E4E7] bg-white p-3.5 shadow-lg shadow-zinc-950/[0.04] focus-within:border-[#09090B] dark:border-zinc-800 dark:bg-[#111113] dark:shadow-none dark:focus-within:border-zinc-500">
+                  <textarea
+                    rows={5}
+                    value={rawHtmlInput}
+                    onChange={(e) => setRawHtmlInput(e.target.value)}
+                    placeholder={`<title>My Localhost App</title>\n<meta name="description" content="Testing meta tags before deploy..." />\n<meta property="og:image" content="https://example.com/og.png" />`}
+                    aria-label="Raw HTML head markup"
+                    className="w-full resize-y bg-transparent font-mono text-xs leading-relaxed text-[#09090B] placeholder:text-zinc-400 focus:outline-none dark:text-[#FAFAFA]"
+                  />
+                  <div className="mt-2.5 flex items-center justify-between border-t border-[#E4E4E7] pt-3 dark:border-zinc-800">
+                    <span className="text-xs text-zinc-500">
+                      Parsed directly — ideal for <code className="font-mono">localhost</code> or auth-gated pages.
+                    </span>
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-4 py-2 text-xs font-medium text-white transition hover:bg-zinc-800 disabled:opacity-60 dark:bg-white dark:text-[#09090B] dark:hover:bg-zinc-200"
+                    >
+                      {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                      Unfurl HTML
+                    </button>
+                  </div>
+                </div>
+              </form>
+            )}
+
+            {errorState && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50/80 px-4 py-2.5 text-left text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400">
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  <span>{errorState.message}</span>
+                </div>
+                {errorState.suggestRawHtml && inputMode === "url" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInputMode("html");
+                      setErrorState(null);
+                    }}
+                    className="shrink-0 font-medium underline"
+                  >
+                    Switch to Raw HTML mode
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* 3-Point Value Strip */}
+          <div className="mx-auto mt-8 flex max-w-xl flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-zinc-500 dark:text-zinc-400">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="h-3.5 w-3.5 text-zinc-700 dark:text-zinc-300" />
+              0–100 Tag &amp; Image Audit
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Eye className="h-3.5 w-3.5 text-zinc-700 dark:text-zinc-300" />
+              8 Social &amp; Search Previews
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Sparkles className="h-3.5 w-3.5 text-zinc-700 dark:text-zinc-300" />
+              Free 1200×630 OG Builder
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Unified Split-Screen Workbench */}
+      <main className="mx-auto max-w-[1380px] px-4 pb-16 pt-8 sm:px-6">
+        {/* Workspace Context Header */}
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+              Workbench
+            </span>
+            <span className="text-zinc-300 dark:text-zinc-700">/</span>
+            <span className="font-mono text-xs font-medium text-[#09090B] dark:text-[#FAFAFA]">
+              {getHostnameLabel(activeSource)}
+            </span>
+            {isSample && (
+              <span className="rounded-full border border-[#E4E4E7] bg-white px-2 py-0.5 font-mono text-[10px] text-zinc-500 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-400">
+                Sample Fixture
+              </span>
+            )}
+          </div>
+
+          <div className="font-mono text-[11px] text-zinc-500">
+            Edits update previews &amp; score in real time
+          </div>
+        </div>
+
+        <section className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+          {/* Left Column (40% = 5/12): Audit, Editor & OG Builder */}
           <div className="space-y-4 lg:col-span-5">
             <HealthAuditStrip
               audit={liveAudit}
@@ -460,8 +536,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
               onFocusField={handleFocusField}
             />
 
-            <div className="rounded-xl border border-[#E4E4E7] bg-white dark:border-zinc-800 dark:bg-[#111113]">
-              {/* Workspace Tab Header */}
+            <div className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white shadow-xs dark:border-zinc-800 dark:bg-[#111113]">
               <div className="flex border-b border-[#E4E4E7] px-3 pt-2 dark:border-zinc-800">
                 <button
                   type="button"
@@ -492,7 +567,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
                 </button>
               </div>
 
-              <div className="p-4">
+              <div className="p-4 sm:p-5">
                 {activeTab === "editor" ? (
                   <MetaEditor
                     meta={meta}
@@ -509,7 +584,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
                     onChange={(patch) => setOgState((prev) => ({ ...prev, ...patch }))}
                     onSyncFromMeta={syncOgFromMeta}
                     onApplyToMeta={(ogUrl) => {
-                      handleMetaPatch({ ogImage: ogUrl, ogImageRaw: ogUrl });
+                      handleMetaPatch({ ogImage: ogUrl, ogImageRaw: ogUrl, twitterImage: ogUrl });
                       setImageHealth({
                         checked: true,
                         url: ogUrl,
@@ -529,18 +604,18 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
             </div>
 
             {/* Official Cache Debugger Links */}
-            <div className="rounded-xl border border-[#E4E4E7] bg-white px-4 py-3 dark:border-zinc-800 dark:bg-[#111113]">
-              <div className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
-                Clear Platform Caches
+            <div className="rounded-2xl border border-[#E4E4E7] bg-white px-4 py-3.5 shadow-xs dark:border-zinc-800 dark:bg-[#111113]">
+              <div className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
+                Refresh Platform Caches
               </div>
-              <div className="mt-2 flex flex-wrap gap-2">
+              <div className="mt-2.5 flex flex-wrap gap-2">
                 {debuggerLinks.map((link) => (
                   <a
                     key={link.label}
                     href={link.href}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 rounded-lg border border-[#E4E4E7] px-2.5 py-1.5 text-xs text-zinc-700 transition hover:border-[#09090B] hover:text-[#09090B] dark:border-zinc-800 dark:text-zinc-300 dark:hover:border-zinc-500 dark:hover:text-white"
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 py-1.5 text-xs text-zinc-700 transition hover:border-[#09090B] hover:bg-white hover:text-[#09090B] dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:border-zinc-500 dark:hover:text-white"
                   >
                     {link.label}
                     <ExternalLink className="h-3 w-3 text-zinc-400" />
@@ -550,12 +625,28 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
             </div>
           </div>
 
-          {/* Right Column (60% = 7/12) */}
+          {/* Right Column (60% = 7/12): Studio Preview Stage + Docked Code Export */}
           <div className="space-y-4 lg:sticky lg:top-20 lg:col-span-7">
             <PlatformPreviews meta={meta} revealKey={revealKey} />
             <CodeExportBar meta={meta} />
           </div>
         </section>
+
+        {/* Minimal Footer */}
+        <footer className="mt-14 flex flex-wrap items-center justify-between gap-2 border-t border-[#E4E4E7] pt-6 text-xs text-zinc-500 dark:border-zinc-800">
+          <span>
+            Unfurl is stateless and stores zero URLs or metadata. Built with Next.js &amp;{" "}
+            <code className="font-mono">next/og</code>.
+          </span>
+          <a
+            href={GITHUB_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="font-mono hover:text-[#09090B] hover:underline dark:hover:text-white"
+          >
+            Drinergy/unfurl
+          </a>
+        </footer>
       </main>
 
       <HowItWorksModal open={howItWorksOpen} onClose={() => setHowItWorksOpen(false)} />
