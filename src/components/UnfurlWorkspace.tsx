@@ -25,7 +25,7 @@ import { DEFAULT_OG_STATE } from "@/lib/og";
 import { DEFAULT_SAMPLE_RESPONSE, SAMPLE_CHIPS } from "@/lib/sample-fixture";
 import type { AnalyzeResponse, ImageHealth, OgBuilderState, UnfurlMetadata } from "@/lib/types";
 import { CodeExportBar } from "./CodeExportBar";
-import { HealthAuditStrip } from "./HealthAuditStrip";
+import { HealthAuditStrip, type QuickFixFeedback } from "./HealthAuditStrip";
 import { HowItWorksModal } from "./HowItWorksModal";
 import { MetaEditor } from "./MetaEditor";
 import { OgImageBuilder } from "./OgImageBuilder";
@@ -76,12 +76,15 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
   const [activeTab, setActiveTab] = useState<"editor" | "og-builder">("editor");
   const [ogState, setOgState] = useState<OgBuilderState>(DEFAULT_OG_STATE);
   const [revealKey, setRevealKey] = useState(0);
+  const [quickFixFeedback, setQuickFixFeedback] = useState<QuickFixFeedback | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
 
   const [darkMode, setDarkMode] = useState(false);
   const [howItWorksOpen, setHowItWorksOpen] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
 
   const fieldRefs = useRef<Partial<Record<keyof UnfurlMetadata, HTMLElement | null>>>({});
+  const exportRef = useRef<HTMLDivElement | null>(null);
 
   const liveAudit = useMemo(() => auditMetadata(meta, imageHealth), [meta, imageHealth]);
 
@@ -138,6 +141,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
       setUrlInput(data.finalUrl);
       setActiveSource(data.finalUrl);
       setIsSample(false);
+      setQuickFixFeedback(null);
       setRevealKey((k) => k + 1);
 
       if (syncQuery && typeof window !== "undefined") {
@@ -187,6 +191,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
       setImageHealth(data.imageHealth);
       setActiveSource(data.finalUrl || "Raw HTML");
       setIsSample(false);
+      setQuickFixFeedback(null);
       setRevealKey((k) => k + 1);
     } catch {
       setErrorState({
@@ -216,14 +221,29 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
   }
 
   function handleFixMissing() {
-    const { nextMeta, firstUnresolvedField } = applyQuickFixes(meta);
+    const previousScore = liveAudit.score;
+    const { nextMeta, fixedFields, firstUnresolvedField } = applyQuickFixes(meta);
+    const nextAudit = auditMetadata(nextMeta, imageHealth);
     setMeta(nextMeta);
     setActiveTab("editor");
+    setQuickFixFeedback({
+      previousScore,
+      newScore: nextAudit.score,
+      fixedFields,
+      firstUnresolvedField,
+    });
     if (firstUnresolvedField) {
       setTimeout(() => {
         fieldRefs.current[firstUnresolvedField]?.focus();
       }, 30);
     }
+  }
+
+  function handleViewExportCode() {
+    setExportOpen(true);
+    setTimeout(() => {
+      exportRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }, 30);
   }
 
   function syncOgFromMeta() {
@@ -327,7 +347,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
 
           {/* Display Headline */}
           <h1 className="mt-5 text-4xl font-semibold leading-[1.08] tracking-[-0.04em] text-[#09090B] sm:text-5xl dark:text-[#FAFAFA]">
-            See how your links unfurl
+            See how your links unfurl{" "}
             <span className="block text-zinc-400 dark:text-zinc-500">before you ship.</span>
           </h1>
 
@@ -532,6 +552,13 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
               audit={liveAudit}
               imageHealth={imageHealth}
               currentOgImage={meta.ogImage}
+              quickFixFeedback={quickFixFeedback}
+              onDismissQuickFix={() => setQuickFixFeedback(null)}
+              onViewExportCode={handleViewExportCode}
+              onOpenOgBuilder={() => {
+                syncOgFromMeta();
+                setActiveTab("og-builder");
+              }}
               onFixMissing={handleFixMissing}
               onFocusField={handleFocusField}
             />
@@ -571,6 +598,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
                 {activeTab === "editor" ? (
                   <MetaEditor
                     meta={meta}
+                    highlightedFields={quickFixFeedback?.fixedFields}
                     onChange={handleMetaPatch}
                     onOpenOgBuilder={() => {
                       syncOgFromMeta();
@@ -628,7 +656,12 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
           {/* Right Column (60% = 7/12): Studio Preview Stage + Docked Code Export */}
           <div className="space-y-4 lg:sticky lg:top-20 lg:col-span-7">
             <PlatformPreviews meta={meta} revealKey={revealKey} />
-            <CodeExportBar meta={meta} />
+            <CodeExportBar
+              meta={meta}
+              open={exportOpen}
+              onOpenChange={setExportOpen}
+              containerRef={exportRef}
+            />
           </div>
         </section>
 

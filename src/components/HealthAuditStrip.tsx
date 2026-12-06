@@ -1,14 +1,46 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Sparkles, XCircle } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Code2,
+  Sparkles,
+  X,
+  XCircle,
+} from "lucide-react";
 import { formatBytes } from "@/lib/audit";
 import type { AuditResult, AuditStatus, ImageHealth, UnfurlMetadata } from "@/lib/types";
+
+export interface QuickFixFeedback {
+  previousScore: number;
+  newScore: number;
+  fixedFields: Array<keyof UnfurlMetadata>;
+  firstUnresolvedField: keyof UnfurlMetadata | null;
+}
+
+const FIELD_LABELS: Partial<Record<keyof UnfurlMetadata, string>> = {
+  title: "<title>",
+  ogTitle: "og:title",
+  description: "meta description",
+  ogDescription: "og:description",
+  ogImage: "og:image",
+  ogUrl: "og:url",
+  canonicalUrl: "canonical",
+  twitterCard: "twitter:card",
+};
 
 interface HealthAuditStripProps {
   audit: AuditResult;
   imageHealth: ImageHealth;
   currentOgImage: string;
+  quickFixFeedback: QuickFixFeedback | null;
+  onDismissQuickFix: () => void;
+  onViewExportCode: () => void;
+  onOpenOgBuilder: () => void;
   onFixMissing: () => void;
   onFocusField: (field: keyof UnfurlMetadata) => void;
 }
@@ -17,6 +49,10 @@ export function HealthAuditStrip({
   audit,
   imageHealth,
   currentOgImage,
+  quickFixFeedback,
+  onDismissQuickFix,
+  onViewExportCode,
+  onOpenOgBuilder,
   onFixMissing,
   onFocusField,
 }: HealthAuditStripProps) {
@@ -140,6 +176,65 @@ export function HealthAuditStrip({
             style={{ width: `${audit.score}%` }}
           />
         </div>
+
+        {/* Post Quick-Fix guidance banner */}
+        {quickFixFeedback && (
+          <div className="mt-3.5 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs dark:border-emerald-900/60 dark:bg-emerald-950/30">
+            <div className="flex items-start justify-between gap-2">
+              <div className="space-y-1">
+                {quickFixFeedback.fixedFields.length > 0 ? (
+                  <div className="font-medium text-emerald-900 dark:text-emerald-300">
+                    Score {quickFixFeedback.previousScore} → {quickFixFeedback.newScore} · Auto-filled{" "}
+                    <span className="font-mono">
+                      {quickFixFeedback.fixedFields
+                        .map((f) => FIELD_LABELS[f] ?? f)
+                        .join(", ")}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="font-medium text-emerald-900 dark:text-emerald-300">
+                    Nothing could be auto-filled from existing tags — fill the highlighted field below.
+                  </div>
+                )}
+                <p className="leading-relaxed text-emerald-800/90 dark:text-emerald-300/80">
+                  <strong>Next step:</strong> This only updates your preview here — your live site
+                  isn&apos;t changed yet. Copy the fixed tags and paste them into your site&apos;s{" "}
+                  <code className="font-mono">&lt;head&gt;</code>, then refresh platform caches.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onDismissQuickFix}
+                aria-label="Dismiss quick fix notice"
+                className="rounded p-0.5 text-emerald-700/70 hover:bg-emerald-100 hover:text-emerald-900 dark:text-emerald-400 dark:hover:bg-emerald-900/50"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={onViewExportCode}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#09090B] px-2.5 py-1.5 text-[11px] font-medium text-white transition hover:bg-zinc-800 dark:bg-white dark:text-[#09090B] dark:hover:bg-zinc-200"
+              >
+                <Code2 className="h-3 w-3" />
+                View &amp; Copy Fixed Code
+                <ArrowRight className="h-3 w-3" />
+              </button>
+              {quickFixFeedback.firstUnresolvedField === "ogImage" && (
+                <button
+                  type="button"
+                  onClick={onOpenOgBuilder}
+                  className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-[11px] font-medium text-emerald-900 transition hover:bg-emerald-50 dark:border-emerald-800 dark:bg-zinc-900 dark:text-emerald-300"
+                >
+                  <Sparkles className="h-3 w-3" />
+                  Generate missing og:image
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {imageHealth.checked && imageHealth.url && imageHealth.url === currentOgImage && (

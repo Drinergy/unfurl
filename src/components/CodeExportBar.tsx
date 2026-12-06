@@ -7,11 +7,13 @@ import type { UnfurlMetadata } from "@/lib/types";
 
 interface CodeExportBarProps {
   meta: UnfurlMetadata;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  containerRef?: React.RefObject<HTMLDivElement | null>;
 }
 
-export function CodeExportBar({ meta }: CodeExportBarProps) {
+export function CodeExportBar({ meta, open, onOpenChange, containerRef }: CodeExportBarProps) {
   const [format, setFormat] = useState<"html" | "nextjs">("html");
-  const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const exportMeta = useMemo(() => {
@@ -42,7 +44,10 @@ export function CodeExportBar({ meta }: CodeExportBarProps) {
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white shadow-xs dark:border-zinc-800 dark:bg-[#111113]">
+    <div
+      ref={containerRef}
+      className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white shadow-xs dark:border-zinc-800 dark:bg-[#111113]"
+    >
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div className="flex items-center gap-3">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400">
@@ -86,7 +91,7 @@ export function CodeExportBar({ meta }: CodeExportBarProps) {
 
           <button
             type="button"
-            onClick={() => setOpen((prev) => !prev)}
+            onClick={() => onOpenChange(!open)}
             className="inline-flex items-center gap-1 rounded-lg border border-[#E4E4E7] px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-900"
           >
             {open ? "Hide" : "Preview"}
