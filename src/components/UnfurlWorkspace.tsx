@@ -33,6 +33,7 @@ import type {
 import { AiFixPromptModal } from "./AiFixPromptModal";
 import { CodeExportBar } from "./CodeExportBar";
 import { HealthAuditStrip, type QuickFixFeedback } from "./HealthAuditStrip";
+import { HeroMagnifier } from "./HeroMagnifier";
 import { HowItWorksModal } from "./HowItWorksModal";
 import { LegalModal, type LegalDocType } from "./LegalModal";
 import { MetaEditor } from "./MetaEditor";
@@ -364,23 +365,24 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
             OPEN GRAPH &amp; GEO INSPECTOR · FREE OG BUILDER · OPEN SOURCE
           </div>
 
-          {/* Display Headline */}
-          <h1 className="mt-5 text-4xl font-semibold leading-[1.08] tracking-[-0.04em] text-[#09090B] sm:text-5xl dark:text-[#FAFAFA]">
-            See how your links unfurl{" "}
-            <span className="block text-zinc-400 dark:text-zinc-500">
-              across social, search, and AI.
-            </span>
-          </h1>
+          {/* Display Headline & Intro with first-load optical magnifier */}
+          <HeroMagnifier className="mt-5">
+            <h1 className="text-4xl font-semibold leading-[1.08] tracking-[-0.04em] text-[#09090B] sm:text-5xl dark:text-[#FAFAFA]">
+              See how your links unfurl{" "}
+              <span className="block text-zinc-400 dark:text-zinc-500">
+                across social, search, and AI.
+              </span>
+            </h1>
 
-          {/* Clear Introduction */}
-          <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-zinc-600 sm:text-[15px] dark:text-zinc-400">
-            Paste any URL or <code className="font-mono text-xs text-[#09090B] dark:text-zinc-200">localhost</code>{" "}
-            <code className="font-mono text-xs text-[#09090B] dark:text-zinc-200">&lt;head&gt;</code> to audit
-            Open Graph, SEO, and GEO (JSON-LD &amp; <code className="font-mono text-xs text-[#09090B] dark:text-zinc-200">/llms.txt</code>),
-            preview cards across 8 platforms, build free{" "}
-            <code className="font-mono text-xs text-[#09090B] dark:text-zinc-200">1200×630</code> OG
-            images, or copy an AI fix prompt.
-          </p>
+            <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-zinc-600 sm:text-[15px] dark:text-zinc-400">
+              Paste any URL or <code className="font-mono text-xs text-[#09090B] dark:text-zinc-200">localhost</code>{" "}
+              <code className="font-mono text-xs text-[#09090B] dark:text-zinc-200">&lt;head&gt;</code> to audit
+              Open Graph, SEO, and GEO (JSON-LD &amp; <code className="font-mono text-xs text-[#09090B] dark:text-zinc-200">/llms.txt</code>),
+              preview cards across 8 platforms, build free{" "}
+              <code className="font-mono text-xs text-[#09090B] dark:text-zinc-200">1200×630</code> OG
+              images, or copy an AI fix prompt.
+            </p>
+          </HeroMagnifier>
 
           {/* Elevated Command Box */}
           <div className="mx-auto mt-7 max-w-2xl">
