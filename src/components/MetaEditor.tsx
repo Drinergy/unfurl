@@ -8,7 +8,7 @@ interface MetaEditorProps {
   highlightedFields?: Array<keyof UnfurlMetadata>;
   onChange: (patch: Partial<UnfurlMetadata>) => void;
   onOpenOgBuilder: () => void;
-  fieldRefs: React.MutableRefObject<Partial<Record<keyof UnfurlMetadata, HTMLElement | null>>>;
+  registerField: (key: keyof UnfurlMetadata, el: HTMLElement | null) => void;
 }
 
 function CharCount({
@@ -53,7 +53,7 @@ export function MetaEditor({
   highlightedFields = [],
   onChange,
   onOpenOgBuilder,
-  fieldRefs,
+  registerField,
 }: MetaEditorProps) {
   const isHighlighted = (...keys: Array<keyof UnfurlMetadata>) =>
     keys.some((k) => highlightedFields.includes(k));
@@ -71,8 +71,8 @@ export function MetaEditor({
         <input
           id="meta-title"
           ref={(el) => {
-            fieldRefs.current.title = el;
-            fieldRefs.current.ogTitle = el;
+            registerField("title", el);
+            registerField("ogTitle", el);
           }}
           type="text"
           value={meta.ogTitle || meta.title}
@@ -99,8 +99,8 @@ export function MetaEditor({
         <textarea
           id="meta-desc"
           ref={(el) => {
-            fieldRefs.current.description = el;
-            fieldRefs.current.ogDescription = el;
+            registerField("description", el);
+            registerField("ogDescription", el);
           }}
           rows={3}
           value={meta.ogDescription || meta.description}
@@ -134,7 +134,7 @@ export function MetaEditor({
         <input
           id="meta-image"
           ref={(el) => {
-            fieldRefs.current.ogImage = el;
+            registerField("ogImage", el);
           }}
           type="text"
           value={meta.ogImage}
@@ -159,8 +159,8 @@ export function MetaEditor({
           <input
             id="meta-url"
             ref={(el) => {
-              fieldRefs.current.ogUrl = el;
-              fieldRefs.current.canonicalUrl = el;
+              registerField("ogUrl", el);
+              registerField("canonicalUrl", el);
             }}
             type="text"
             value={meta.ogUrl || meta.canonicalUrl}
@@ -178,7 +178,7 @@ export function MetaEditor({
           <select
             id="meta-twitter-card"
             ref={(el) => {
-              fieldRefs.current.twitterCard = el;
+              registerField("twitterCard", el);
             }}
             value={meta.twitterCard}
             onChange={(e) => onChange({ twitterCard: e.target.value as TwitterCardType })}
