@@ -23,8 +23,15 @@ import {
 import { applyQuickFixes, auditMetadata } from "@/lib/audit";
 import { DEFAULT_OG_STATE } from "@/lib/og";
 import { DEFAULT_SAMPLE_RESPONSE, SAMPLE_CHIPS } from "@/lib/sample-fixture";
-import type { AnalyzeResponse, ImageHealth, OgBuilderState, UnfurlMetadata } from "@/lib/types";
-import { CodeExportBar, type ExportFormat } from "./CodeExportBar";
+import type {
+  AnalyzeResponse,
+  ImageHealth,
+  LlmsTxtHealth,
+  OgBuilderState,
+  UnfurlMetadata,
+} from "@/lib/types";
+import { AiFixPromptModal } from "./AiFixPromptModal";
+import { CodeExportBar } from "./CodeExportBar";
 import { HealthAuditStrip, type QuickFixFeedback } from "./HealthAuditStrip";
 import { HowItWorksModal } from "./HowItWorksModal";
 import { MetaEditor } from "./MetaEditor";
@@ -74,12 +81,15 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
   const [baselineMeta, setBaselineMeta] = useState<UnfurlMetadata>(DEFAULT_SAMPLE_RESPONSE.meta);
   const [meta, setMeta] = useState<UnfurlMetadata>(DEFAULT_SAMPLE_RESPONSE.meta);
   const [imageHealth, setImageHealth] = useState<ImageHealth>(DEFAULT_SAMPLE_RESPONSE.imageHealth);
+  const [llmsTxt, setLlmsTxt] = useState<LlmsTxtHealth | undefined>(
+    DEFAULT_SAMPLE_RESPONSE.llmsTxt
+  );
   const [activeTab, setActiveTab] = useState<"editor" | "og-builder">("editor");
   const [ogState, setOgState] = useState<OgBuilderState>(DEFAULT_OG_STATE);
   const [revealKey, setRevealKey] = useState(0);
   const [quickFixFeedback, setQuickFixFeedback] = useState<QuickFixFeedback | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
-  const [exportFormat, setExportFormat] = useState<ExportFormat>("html");
+  const [aiPromptOpen, setAiPromptOpen] = useState(false);
 
   const [darkMode, setDarkMode] = useState(false);
   const [howItWorksOpen, setHowItWorksOpen] = useState(false);
@@ -88,7 +98,10 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
   const fieldRefs = useRef<Partial<Record<keyof UnfurlMetadata, HTMLElement | null>>>({});
   const exportRef = useRef<HTMLDivElement | null>(null);
 
-  const liveAudit = useMemo(() => auditMetadata(meta, imageHealth), [meta, imageHealth]);
+  const liveAudit = useMemo(
+    () => auditMetadata(meta, imageHealth, llmsTxt),
+    [meta, imageHealth, llmsTxt]
+  );
 
   useEffect(() => {
     const saved = window.localStorage.getItem("unfurl-theme");
@@ -141,6 +154,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
       setBaselineMeta(data.meta);
       setMeta(data.meta);
       setImageHealth(data.imageHealth);
+      setLlmsTxt(data.llmsTxt);
       setUrlInput(data.finalUrl);
       setActiveSource(data.finalUrl);
       setIsSample(false);
@@ -193,6 +207,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
       setBaselineMeta(data.meta);
       setMeta(data.meta);
       setImageHealth(data.imageHealth);
+      setLlmsTxt(undefined);
       setActiveSource(data.finalUrl || "Raw HTML");
       setIsSample(false);
       setQuickFixFeedback(null);
@@ -227,7 +242,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
   function handleFixMissing() {
     const previousScore = liveAudit.score;
     const { nextMeta, fixedFields, firstUnresolvedField } = applyQuickFixes(meta);
-    const nextAudit = auditMetadata(nextMeta, imageHealth);
+    const nextAudit = auditMetadata(nextMeta, imageHealth, llmsTxt);
     setMeta(nextMeta);
     setActiveTab("editor");
     setQuickFixFeedback({
@@ -243,8 +258,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
     }
   }
 
-  function handleViewExportCode(targetFormat: ExportFormat = "html") {
-    setExportFormat(targetFormat);
+  function handleViewExportCode() {
     setExportOpen(true);
     setTimeout(() => {
       exportRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -559,8 +573,8 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
               currentOgImage={meta.ogImage}
               quickFixFeedback={quickFixFeedback}
               onDismissQuickFix={() => setQuickFixFeedback(null)}
-              onViewExportCode={() => handleViewExportCode("html")}
-              onViewAiPrompt={() => handleViewExportCode("ai-prompt")}
+              onViewExportCode={handleViewExportCode}
+              onViewAiPrompt={() => setAiPromptOpen(true)}
               onOpenOgBuilder={() => {
                 syncOgFromMeta();
                 setActiveTab("og-builder");
@@ -664,10 +678,6 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
             <PlatformPreviews meta={meta} revealKey={revealKey} />
             <CodeExportBar
               meta={meta}
-              baselineMeta={baselineMeta}
-              audit={liveAudit}
-              format={exportFormat}
-              onFormatChange={setExportFormat}
               open={exportOpen}
               onOpenChange={setExportOpen}
               containerRef={exportRef}
@@ -693,6 +703,13 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
       </main>
 
       <HowItWorksModal open={howItWorksOpen} onClose={() => setHowItWorksOpen(false)} />
+      <AiFixPromptModal
+        open={aiPromptOpen}
+        onClose={() => setAiPromptOpen(false)}
+        meta={meta}
+        baselineMeta={baselineMeta}
+        audit={liveAudit}
+      />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { auditMetadata } from "./audit";
-import type { AnalyzeResponse, ImageHealth, UnfurlMetadata } from "./types";
+import type { AnalyzeResponse, ImageHealth, LlmsTxtHealth, UnfurlMetadata } from "./types";
 
 export const SAMPLE_CHIPS = [
   { label: "karlroque.netlify.app", url: "https://karlroque.netlify.app" },
@@ -33,6 +33,16 @@ const DEFAULT_SAMPLE_META: UnfurlMetadata = {
   canonicalUrl: "https://karlroque.netlify.app/",
   faviconUrl: "",
   themeColor: "#09090B",
+  lang: "en",
+  robots: "index, follow",
+  author: "Karl Roque",
+  jsonLdTypes: ["Person", "WebSite"],
+};
+
+const DEFAULT_SAMPLE_LLMS_TXT: LlmsTxtHealth = {
+  checked: true,
+  exists: true,
+  url: "https://karlroque.netlify.app/llms.txt",
 };
 
 const DEFAULT_SAMPLE_IMAGE_HEALTH: ImageHealth = {
@@ -53,5 +63,6 @@ export const DEFAULT_SAMPLE_RESPONSE: AnalyzeResponse = {
   finalUrl: DEFAULT_SAMPLE_META.sourceUrl,
   meta: DEFAULT_SAMPLE_META,
   imageHealth: DEFAULT_SAMPLE_IMAGE_HEALTH,
-  audit: auditMetadata(DEFAULT_SAMPLE_META, DEFAULT_SAMPLE_IMAGE_HEALTH),
+  llmsTxt: DEFAULT_SAMPLE_LLMS_TXT,
+  audit: auditMetadata(DEFAULT_SAMPLE_META, DEFAULT_SAMPLE_IMAGE_HEALTH, DEFAULT_SAMPLE_LLMS_TXT),
 };

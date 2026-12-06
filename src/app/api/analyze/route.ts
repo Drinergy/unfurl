@@ -4,9 +4,34 @@ import { checkOgImageHealth, createUncheckedImageHealth } from "@/lib/image-heal
 import { parseMetadataFromHtml } from "@/lib/parser";
 import { analyzeRateLimiter, getClientIp } from "@/lib/rate-limit";
 import { DEFAULT_MAX_HTML_BYTES, safeFetch, UnsafeUrlError } from "@/lib/ssrf";
-import type { AnalyzeResponse } from "@/lib/types";
+import type { AnalyzeResponse, LlmsTxtHealth } from "@/lib/types";
 
 export const runtime = "nodejs";
+
+async function checkLlmsTxt(finalUrl: string): Promise<LlmsTxtHealth> {
+  let llmsUrl = "";
+  try {
+    llmsUrl = new URL("/llms.txt", finalUrl).toString();
+  } catch {
+    return { checked: false, exists: false, url: "" };
+  }
+
+  try {
+    const res = await safeFetch(llmsUrl, {
+      method: "HEAD",
+      timeoutMs: 2500,
+    });
+    const contentType = res.headers.get("content-type")?.toLowerCase() ?? "";
+    const isTextLike = !contentType || contentType.includes("text/plain") || contentType.includes("text/markdown");
+    return {
+      checked: true,
+      exists: res.status >= 200 && res.status < 300 && isTextLike,
+      url: llmsUrl,
+    };
+  } catch {
+    return { checked: true, exists: false, url: llmsUrl };
+  }
+}
 
 async function handleUrlAnalyze(rawUrl: string): Promise<NextResponse> {
   try {
@@ -37,14 +62,18 @@ async function handleUrlAnalyze(rawUrl: string): Promise<NextResponse> {
 
     const html = res.body.toString("utf-8");
     const meta = parseMetadataFromHtml(html, res.finalUrl);
-    const imageHealth = await checkOgImageHealth(meta);
-    const audit = auditMetadata(meta, imageHealth);
+    const [imageHealth, llmsTxt] = await Promise.all([
+      checkOgImageHealth(meta),
+      checkLlmsTxt(res.finalUrl),
+    ]);
+    const audit = auditMetadata(meta, imageHealth, llmsTxt);
 
     const payload: AnalyzeResponse = {
       mode: "url",
       finalUrl: res.finalUrl,
       meta,
       imageHealth,
+      llmsTxt,
       audit,
     };
 

@@ -200,3 +200,33 @@ describe("Image health & dimension sniffing", () => {
     expect(health.height).toBe(630);
   });
 });
+
+describe("GEO / AI Readiness parsing & audit", () => {
+  it("extracts JSON-LD @type, html lang, and flags noindex robots", () => {
+    const html = `<!doctype html>
+      <html lang="en">
+        <head>
+          <title>GEO Test Page With Good Length For Search And Social</title>
+          <meta name="robots" content="noindex, nofollow" />
+          <script type="application/ld+json">
+            {"@context":"https://schema.org","@graph":[{"@type":"WebSite"},{"@type":"Organization"}]}
+          </script>
+        </head>
+      </html>`;
+
+    const meta = parseMetadataFromHtml(html, "https://example.com");
+    expect(meta.lang).toBe("en");
+    expect(meta.jsonLdTypes).toEqual(["WebSite", "Organization"]);
+
+    const audit = auditMetadata(meta, undefined, {
+      checked: true,
+      exists: false,
+      url: "https://example.com/llms.txt",
+    });
+
+    expect(audit.items.find((i) => i.id === "geo-jsonld")?.status).toBe("pass");
+    expect(audit.items.find((i) => i.id === "geo-lang")?.status).toBe("pass");
+    expect(audit.items.find((i) => i.id === "geo-robots")?.status).toBe("error");
+    expect(audit.items.find((i) => i.id === "geo-llms-txt")?.status).toBe("warn");
+  });
+});
