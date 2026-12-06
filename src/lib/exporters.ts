@@ -270,7 +270,7 @@ export function generateAiFixPrompt(
     if (needsLlmsTxt) {
       lines.push(
         "",
-        "Add a root `/llms.txt` file (e.g., `public/llms.txt`) summarizing key pages for AI crawlers and answer engines:",
+        "Serve a plain-text `/llms.txt` at the site root (using this stack's static assets directory or root route) summarizing key pages for AI crawlers and answer engines:",
         "```markdown",
         buildLlmsTxtTemplate(meta, targetUrl),
         "```"
@@ -280,22 +280,17 @@ export function generateAiFixPrompt(
 
   lines.push(
     "",
-    "## Exact Target Metadata (HTML)",
+    "## Target Rendered `<head>` Reference (Universal HTML)",
     "```html",
     generateHtmlMetaTags(meta),
     "```",
     "",
-    "## Exact Target Metadata (Next.js App Router)",
-    "```ts",
-    generateNextJsMetadata(meta),
-    "```",
-    "",
     "## Implementation Rules & Verification",
-    "1. Detect this repository's framework (Next.js App Router `metadata`, static HTML `<head>`, Astro, Nuxt, Remix, etc.) and apply tags using its native API — avoid duplicating `<meta>` tags.",
-    "2. Preserve existing per-page dynamic metadata overrides; update only the shared defaults or the specific route matching this URL.",
+    "1. Inspect this repository first to identify its language, framework, and head/template mechanism (HTML layouts, server views, component metadata APIs, or static site config), and apply these tags using the stack's native convention without adding unnecessary dependencies.",
+    "2. Preserve existing per-page dynamic metadata overrides; update only the shared defaults or the specific route/template matching this URL, and avoid emitting duplicate `<meta>` tags.",
     "3. Keep `og:image`, `twitter:image`, `og:url`, and `canonical` as absolute `https://` URLs (recommended `og:image`: `1200×630` PNG/JPG/WebP under 5 MB).",
     "4. Ensure `<html lang=\"...\">` is set and public pages do not emit `noindex` or `noai` in `meta[name=\"robots\"]`.",
-    "5. Verify before finishing: run the project's typecheck/build and inspect the rendered `<head>` HTML (and `/llms.txt` if added) to confirm every target tag and JSON-LD block is valid and non-duplicated."
+    "5. Verify before finishing: run the repository's standard build/check command and inspect the rendered HTML `<head>` (and `/llms.txt` if added) to confirm every target tag and JSON-LD block is valid with zero duplicates."
   );
 
   return lines.join("\n");

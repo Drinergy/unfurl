@@ -135,10 +135,10 @@ describe("Code exporters", () => {
     expect(prompt).toContain("[ERROR] `og:image`");
     expect(prompt).toContain("## GEO / AI Search Readiness Fixes");
     expect(prompt).toContain('"@type": "WebSite"');
-    expect(prompt).toContain("public/llms.txt");
+    expect(prompt).toContain("/llms.txt");
     expect(prompt).toContain("## Implementation Rules & Verification");
     expect(prompt).toContain("```html");
-    expect(prompt).toContain("export const metadata: Metadata");
+    expect(prompt).not.toContain("export const metadata: Metadata");
   });
 });
 
