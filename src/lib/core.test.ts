@@ -114,21 +114,29 @@ describe("Code exporters", () => {
     expect(nextCode).toContain('title: "Tom & Jerry\'s \\"Best\\" <Script>"');
   });
 
-  it("generates a direct AI fix prompt with live-to-target diffs and remaining issues", () => {
+  it("generates a direct AI fix prompt with live-to-target diffs, OG issues, and GEO templates", () => {
     const baseline = parseMetadataFromHtml(
       `<head><title>Karl Roque</title><meta name="description" content="Full-stack engineer building developer tools and web apps." /></head>`,
       "https://karlroque.netlify.app"
     );
     const { nextMeta } = applyQuickFixes(baseline);
-    const audit = auditMetadata(nextMeta);
+    const audit = auditMetadata(nextMeta, undefined, {
+      checked: true,
+      exists: false,
+      url: "https://karlroque.netlify.app/llms.txt",
+    });
     const prompt = generateAiFixPrompt(nextMeta, audit, baseline);
 
     expect(prompt).toContain("https://karlroque.netlify.app");
-    expect(prompt).toContain("## Changes to apply (live -> target)");
+    expect(prompt).toContain("## 1. Metadata Changes to Apply (live -> target)");
     expect(prompt).toContain('`og:title`: (missing) -> "Karl Roque"');
     expect(prompt).toContain('`twitter:card`: (missing) -> "summary_large_image"');
-    expect(prompt).toContain("## Remaining audit issues");
+    expect(prompt).toContain("## Open Graph & SEO Issues to Resolve");
     expect(prompt).toContain("[ERROR] `og:image`");
+    expect(prompt).toContain("## GEO / AI Search Readiness Fixes");
+    expect(prompt).toContain('"@type": "WebSite"');
+    expect(prompt).toContain("public/llms.txt");
+    expect(prompt).toContain("## Implementation Rules & Verification");
     expect(prompt).toContain("```html");
     expect(prompt).toContain("export const metadata: Metadata");
   });

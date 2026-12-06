@@ -167,9 +167,44 @@ const PROMPT_DIFF_FIELDS: Array<{ key: keyof UnfurlMetadata; label: string }> = 
   { key: "twitterSite", label: "twitter:site" },
 ];
 
+function buildJsonLdTemplate(meta: UnfurlMetadata, targetUrl: string): string {
+  const name = meta.ogSiteName.trim() || meta.ogTitle.trim() || meta.title.trim() || "Site Name";
+  const description = meta.ogDescription.trim() || meta.description.trim();
+  const image = meta.ogImage.trim();
+
+  const schema: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name,
+    url: targetUrl,
+  };
+  if (description) schema.description = description;
+  if (image) schema.image = image;
+
+  return JSON.stringify(schema, null, 2);
+}
+
+function buildLlmsTxtTemplate(meta: UnfurlMetadata, targetUrl: string): string {
+  const name = meta.ogSiteName.trim() || meta.ogTitle.trim() || meta.title.trim() || "Site Name";
+  const description =
+    meta.ogDescription.trim() ||
+    meta.description.trim() ||
+    "Concise one-sentence summary of what this site offers.";
+
+  return [
+    `# ${name}`,
+    "",
+    `> ${description}`,
+    "",
+    "## Key Pages",
+    `- [Home](${targetUrl}): Main overview and entry point`,
+  ].join("\n");
+}
+
 /**
- * Generates a direct, agent-ready prompt grounded in the user's actual edits/quick-fixes
- * (comparing baseline scraped metadata vs. target metadata) plus any remaining audit issues.
+ * Generates a direct, well-engineered prompt for coding agents (Cursor, Claude Code,
+ * Antigravity, Copilot) grounded in the user's actual edits/quick-fixes plus all
+ * remaining Open Graph, SEO, and GEO (AI Search Readiness) issues.
  */
 export function generateAiFixPrompt(
   meta: UnfurlMetadata,
@@ -177,8 +212,11 @@ export function generateAiFixPrompt(
   baselineMeta?: UnfurlMetadata
 ): string {
   const targetUrl =
-    meta.ogUrl.trim() || meta.canonicalUrl.trim() || meta.sourceUrl.trim() || "this site";
+    meta.ogUrl.trim() || meta.canonicalUrl.trim() || meta.sourceUrl.trim() || "https://example.com";
+
   const remainingIssues = audit.items.filter((item) => item.status !== "pass");
+  const ogSeoIssues = remainingIssues.filter((item) => item.category !== "GEO / AI Readiness");
+  const geoIssues = remainingIssues.filter((item) => item.category === "GEO / AI Readiness");
 
   const changes: string[] = [];
   if (baselineMeta) {
@@ -194,38 +232,70 @@ export function generateAiFixPrompt(
   }
 
   const lines: string[] = [
-    `Update the Open Graph, Twitter Card, and SEO metadata for ${targetUrl}.`,
+    `Fix the Open Graph, Twitter Card, SEO, and GEO (Generative Engine Optimization) implementation for ${targetUrl}.`,
+    `Current Unfurl audit score: ${audit.score}/100 (${audit.counts.error} errors, ${audit.counts.warn} warnings).`,
   ];
 
   if (changes.length > 0) {
-    lines.push("", "## Changes to apply (live -> target)", ...changes);
+    lines.push("", "## 1. Metadata Changes to Apply (live -> target)", ...changes);
   }
 
-  if (remainingIssues.length > 0) {
-    lines.push("", `## Remaining audit issues (score: ${audit.score}/100)`);
-    for (const item of remainingIssues) {
+  if (ogSeoIssues.length > 0) {
+    lines.push("", "## Open Graph & SEO Issues to Resolve");
+    for (const item of ogSeoIssues) {
       const severity = item.status === "error" ? "ERROR" : "WARN";
       lines.push(`- [${severity}] \`${item.label}\`: ${item.message}`);
     }
   }
 
+  if (geoIssues.length > 0) {
+    lines.push("", "## GEO / AI Search Readiness Fixes");
+    for (const item of geoIssues) {
+      const severity = item.status === "error" ? "ERROR" : "WARN";
+      lines.push(`- [${severity}] \`${item.label}\`: ${item.message}`);
+    }
+
+    const needsJsonLd = geoIssues.some((i) => i.id === "geo-jsonld");
+    if (needsJsonLd) {
+      lines.push(
+        "",
+        "Add valid Schema.org JSON-LD (`<script type=\"application/ld+json\">`) tailored to this page's actual entity type (e.g., `WebSite`, `Organization`, `Person`, `SoftwareApplication`, or `Article`):",
+        "```json",
+        buildJsonLdTemplate(meta, targetUrl),
+        "```"
+      );
+    }
+
+    const needsLlmsTxt = geoIssues.some((i) => i.id === "geo-llms-txt");
+    if (needsLlmsTxt) {
+      lines.push(
+        "",
+        "Add a root `/llms.txt` file (e.g., `public/llms.txt`) summarizing key pages for AI crawlers and answer engines:",
+        "```markdown",
+        buildLlmsTxtTemplate(meta, targetUrl),
+        "```"
+      );
+    }
+  }
+
   lines.push(
     "",
-    "## Implementation rules",
-    "- Locate this repository's root layout or document `<head>` and apply the metadata using the framework's native API (e.g., Next.js App Router `export const metadata`, Astro/HTML `<head>`, Nuxt `useSeoMeta`).",
-    "- Preserve existing dynamic per-page metadata overrides; only update defaults or the specific page matching this URL.",
-    "- Keep `og:image`, `twitter:image`, `og:url`, and `canonical` as absolute `https://` URLs (1200×630 recommended, under 5 MB).",
-    "- After editing, verify the build/typecheck passes and confirm the rendered `<head>` contains every target tag below.",
-    "",
-    "## Exact target tags (HTML)",
+    "## Exact Target Metadata (HTML)",
     "```html",
     generateHtmlMetaTags(meta),
     "```",
     "",
-    "## Exact target tags (Next.js App Router)",
+    "## Exact Target Metadata (Next.js App Router)",
     "```ts",
     generateNextJsMetadata(meta),
-    "```"
+    "```",
+    "",
+    "## Implementation Rules & Verification",
+    "1. Detect this repository's framework (Next.js App Router `metadata`, static HTML `<head>`, Astro, Nuxt, Remix, etc.) and apply tags using its native API — avoid duplicating `<meta>` tags.",
+    "2. Preserve existing per-page dynamic metadata overrides; update only the shared defaults or the specific route matching this URL.",
+    "3. Keep `og:image`, `twitter:image`, `og:url`, and `canonical` as absolute `https://` URLs (recommended `og:image`: `1200×630` PNG/JPG/WebP under 5 MB).",
+    "4. Ensure `<html lang=\"...\">` is set and public pages do not emit `noindex` or `noai` in `meta[name=\"robots\"]`.",
+    "5. Verify before finishing: run the project's typecheck/build and inspect the rendered `<head>` HTML (and `/llms.txt` if added) to confirm every target tag and JSON-LD block is valid and non-duplicated."
   );
 
   return lines.join("\n");
