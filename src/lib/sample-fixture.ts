@@ -8,35 +8,35 @@ export const SAMPLE_CHIPS = [
 ] as const;
 
 const DEFAULT_SAMPLE_META: UnfurlMetadata = {
-  sourceUrl: "https://karlroque.netlify.app",
-  title: "Karl Roque — Full-Stack Engineer & Product Builder",
+  sourceUrl: "https://karlroque.netlify.app/",
+  title: "Karl Roque | Software Engineer, API & Generative AI",
   description:
-    "Portfolio of Karl Roque — building fast, thoughtful web applications, developer tools, and production software at Six Over Eight Technologies.",
-  ogTitle: "Karl Roque — Full-Stack Engineer & Product Builder",
+    "Karl Roque is a software engineer and co-founder of Six Over Eight. He builds backends, APIs and apps, and helps teams replace slow, manual processes.",
+  ogTitle: "Karl Roque | Software Engineer, API & Generative AI",
   ogDescription:
-    "Building fast, thoughtful web applications, developer tools, and production software at Six Over Eight Technologies.",
-  ogImage:
-    "/api/v1/og?title=Karl+Roque+%E2%80%94+Full-Stack+Engineer&subtitle=Building+fast%2C+thoughtful+web+applications+and+developer+tools.&domain=karlroque.netlify.app&template=saas&theme=light",
-  ogImageRaw: "https://karlroque.netlify.app/og.png",
-  ogImageAlt: "Karl Roque portfolio Open Graph card",
+    "Karl Roque is a software engineer and co-founder of Six Over Eight. He builds backends, APIs and apps, and helps teams replace slow, manual processes.",
+  ogImage: "https://karlroque.netlify.app/opengraph-image.png?opengraph-image.1zwh0dputbrd0.png",
+  ogImageRaw:
+    "https://karlroque.netlify.app/opengraph-image.png?opengraph-image.1zwh0dputbrd0.png",
+  ogImageAlt: "Karl Roque, software engineer: API architecture, integrations and generative AI",
   ogImageWidth: 1200,
   ogImageHeight: 630,
-  ogUrl: "https://karlroque.netlify.app/",
+  ogUrl: "https://karlroque.netlify.app",
   ogSiteName: "Karl Roque",
   ogType: "website",
   twitterCard: "summary_large_image",
-  twitterTitle: "Karl Roque — Full-Stack Engineer & Product Builder",
+  twitterTitle: "Karl Roque | Software Engineer, API & Generative AI",
   twitterDescription:
-    "Building fast, thoughtful web applications, developer tools, and production software at Six Over Eight Technologies.",
-  twitterImage: "",
+    "Karl Roque is a software engineer and co-founder of Six Over Eight. He builds backends, APIs and apps, and helps teams replace slow, manual processes.",
+  twitterImage: "https://karlroque.netlify.app/twitter-image.png?twitter-image.1zwh0dputbrd0.png",
   twitterSite: "",
-  canonicalUrl: "https://karlroque.netlify.app/",
-  faviconUrl: "",
-  themeColor: "#09090B",
+  canonicalUrl: "https://karlroque.netlify.app",
+  faviconUrl: "https://karlroque.netlify.app/favicon.ico?favicon.2uinj56wc26mi.ico",
+  themeColor: "",
   lang: "en",
   robots: "index, follow",
-  author: "Karl Roque",
-  jsonLdTypes: ["Person", "WebSite"],
+  author: "Karl Aldrine Roque",
+  jsonLdTypes: ["Person", "Organization", "CreativeWork", "WebSite", "ProfilePage"],
 };
 
 const DEFAULT_SAMPLE_LLMS_TXT: LlmsTxtHealth = {
@@ -52,7 +52,7 @@ const DEFAULT_SAMPLE_IMAGE_HEALTH: ImageHealth = {
   ok: true,
   status: 200,
   contentType: "image/png",
-  sizeBytes: 148_480,
+  sizeBytes: 200_146,
   width: 1200,
   height: 630,
   error: null,
