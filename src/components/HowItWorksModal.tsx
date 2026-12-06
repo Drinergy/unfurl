@@ -49,36 +49,39 @@ export function HowItWorksModal({ open, onClose }: HowItWorksModalProps) {
         <div className="mt-4 space-y-4 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
           <div>
             <h3 className="font-medium text-[#09090B] dark:text-[#FAFAFA]">
-              1. Stateless URL Audit
+              1. Stateless OG, SEO &amp; GEO Audit
             </h3>
             <p className="mt-1">
               Submit any public URL to fetch its <code className="font-mono text-xs">&lt;head&gt;</code>{" "}
-              server-side, inspect <code className="font-mono text-xs">og:image</code> status, size, and
-              dimensions, and score your Open Graph implementation in seconds. Nothing is stored in a database.
+              server-side, verify <code className="font-mono text-xs">og:image</code> status, size, and
+              dimensions, and check GEO / AI readiness (<code className="font-mono text-xs">JSON-LD</code>,{" "}
+              <code className="font-mono text-xs">robots</code>, <code className="font-mono text-xs">lang</code>,
+              and <code className="font-mono text-xs">/llms.txt</code>). Nothing is stored in a database.
             </p>
           </div>
 
           <div>
             <h3 className="font-medium text-[#09090B] dark:text-[#FAFAFA]">
-              2. Localhost / Raw HTML Mode
+              2. Quick Fix &amp; AI Fix Prompt
             </h3>
             <p className="mt-1">
-              Testing a page on <code className="font-mono text-xs">localhost</code> or behind auth?
-              Switch the hero toggle to <strong>Raw HTML</strong> and paste your{" "}
-              <code className="font-mono text-xs">&lt;head&gt;</code> markup directly to run the exact
-              same audit, live previews, and code exporter.
+              Patch missing tags in the live editor, export clean HTML or Next.js tags, or click{" "}
+              <strong>Fix with AI</strong> to copy a stack-agnostic prompt (with your exact{" "}
+              <code className="font-mono text-xs">live → target</code> diff plus JSON-LD and{" "}
+              <code className="font-mono text-xs">/llms.txt</code> templates) for Cursor, Claude Code, or
+              Antigravity.
             </p>
           </div>
 
           <div>
             <h3 className="font-medium text-[#09090B] dark:text-[#FAFAFA]">
-              3. Free Dynamic OG Image Builder
+              3. Localhost Mode &amp; Free Dynamic OG Builder
             </h3>
             <p className="mt-1">
-              Open the <strong>OG Image Builder</strong> tab to design a crisp{" "}
-              <code className="font-mono text-xs">1200×630</code> PNG powered by{" "}
-              <code className="font-mono text-xs">next/og</code>. Download it or copy the hosted{" "}
-              <code className="font-mono text-xs">/api/v1/og?...</code> URL straight into your meta tags.
+              Switch to <strong>Raw HTML</strong> to test <code className="font-mono text-xs">localhost</code>{" "}
+              pages before deploying, or open the <strong>OG Image Builder</strong> tab to design a free{" "}
+              <code className="font-mono text-xs">1200×630</code> PNG and copy its{" "}
+              <code className="font-mono text-xs">/api/v1/og?...</code> URL.
             </p>
           </div>
         </div>

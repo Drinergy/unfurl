@@ -361,21 +361,25 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
           {/* Eyebrow */}
           <div className="inline-flex items-center gap-2 rounded-full border border-[#E4E4E7] bg-white px-3 py-1 font-mono text-[11px] font-medium tracking-wide text-zinc-600 shadow-2xs dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-400">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-            OPEN GRAPH INSPECTOR · FREE OG BUILDER · STATELESS
+            OPEN GRAPH &amp; GEO INSPECTOR · FREE OG BUILDER · OPEN SOURCE
           </div>
 
           {/* Display Headline */}
           <h1 className="mt-5 text-4xl font-semibold leading-[1.08] tracking-[-0.04em] text-[#09090B] sm:text-5xl dark:text-[#FAFAFA]">
             See how your links unfurl{" "}
-            <span className="block text-zinc-400 dark:text-zinc-500">before you ship.</span>
+            <span className="block text-zinc-400 dark:text-zinc-500">
+              across social, search, and AI.
+            </span>
           </h1>
 
           {/* Clear Introduction */}
           <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-zinc-600 sm:text-[15px] dark:text-zinc-400">
             Paste any URL or <code className="font-mono text-xs text-[#09090B] dark:text-zinc-200">localhost</code>{" "}
             <code className="font-mono text-xs text-[#09090B] dark:text-zinc-200">&lt;head&gt;</code> to audit
-            Open Graph tags, preview cards across 8 platforms, copy HTML or Next.js metadata, and generate
-            free <code className="font-mono text-xs text-[#09090B] dark:text-zinc-200">1200×630</code> OG images.
+            Open Graph, SEO, and GEO (JSON-LD &amp; <code className="font-mono text-xs text-[#09090B] dark:text-zinc-200">/llms.txt</code>),
+            preview cards across 8 platforms, build free{" "}
+            <code className="font-mono text-xs text-[#09090B] dark:text-zinc-200">1200×630</code> OG
+            images, or copy an AI fix prompt.
           </p>
 
           {/* Elevated Command Box */}
@@ -522,11 +526,11 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
             )}
           </div>
 
-          {/* 3-Point Value Strip */}
-          <div className="mx-auto mt-8 flex max-w-xl flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-zinc-500 dark:text-zinc-400">
+          {/* Value Strip */}
+          <div className="mx-auto mt-8 flex max-w-2xl flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-zinc-500 dark:text-zinc-400">
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="h-3.5 w-3.5 text-zinc-700 dark:text-zinc-300" />
-              0–100 Tag &amp; Image Audit
+              OG, SEO &amp; GEO Audit
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Eye className="h-3.5 w-3.5 text-zinc-700 dark:text-zinc-300" />
@@ -535,6 +539,10 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
             <span className="inline-flex items-center gap-1.5">
               <Sparkles className="h-3.5 w-3.5 text-zinc-700 dark:text-zinc-300" />
               Free 1200×630 OG Builder
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Code className="h-3.5 w-3.5 text-zinc-700 dark:text-zinc-300" />
+              1-Click AI Fix Prompt
             </span>
           </div>
         </div>
