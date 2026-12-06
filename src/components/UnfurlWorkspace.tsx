@@ -68,16 +68,22 @@ function getHostnameLabel(raw: string): string {
 }
 
 export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string }) {
+  const hasInitialUrl = Boolean(initialUrlParam && initialUrlParam.trim());
   const [inputMode, setInputMode] = useState<"url" | "html">("url");
-  const [urlInput, setUrlInput] = useState(initialUrlParam || DEFAULT_SAMPLE_RESPONSE.finalUrl);
+  const [urlInput, setUrlInput] = useState(
+    hasInitialUrl ? initialUrlParam!.trim() : DEFAULT_SAMPLE_RESPONSE.finalUrl
+  );
   const [rawHtmlInput, setRawHtmlInput] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(hasInitialUrl);
+  const [initialPending, setInitialPending] = useState(hasInitialUrl);
   const [errorState, setErrorState] = useState<{ message: string; suggestRawHtml: boolean } | null>(
     null
   );
 
-  const [activeSource, setActiveSource] = useState<string>(DEFAULT_SAMPLE_RESPONSE.finalUrl);
-  const [isSample, setIsSample] = useState<boolean>(!initialUrlParam);
+  const [activeSource, setActiveSource] = useState<string>(
+    hasInitialUrl ? initialUrlParam!.trim() : DEFAULT_SAMPLE_RESPONSE.finalUrl
+  );
+  const [isSample, setIsSample] = useState<boolean>(!hasInitialUrl);
   const [baselineMeta, setBaselineMeta] = useState<UnfurlMetadata>(DEFAULT_SAMPLE_RESPONSE.meta);
   const [meta, setMeta] = useState<UnfurlMetadata>(DEFAULT_SAMPLE_RESPONSE.meta);
   const [imageHealth, setImageHealth] = useState<ImageHealth>(DEFAULT_SAMPLE_RESPONSE.imageHealth);
@@ -173,6 +179,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
       });
     } finally {
       setLoading(false);
+      setInitialPending(false);
     }
   }, []);
 
@@ -219,6 +226,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
       });
     } finally {
       setLoading(false);
+      setInitialPending(false);
     }
   }, []);
 
@@ -564,7 +572,49 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
           </div>
         </div>
 
-        <section className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        {initialPending ? (
+          <section
+            aria-busy="true"
+            aria-label="Loading metadata preview"
+            className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12"
+          >
+            <div className="space-y-4 lg:col-span-5">
+              <div className="rounded-2xl border border-[#E4E4E7] bg-white p-4 shadow-xs dark:border-zinc-800 dark:bg-[#111113]">
+                <div className="flex items-center gap-3">
+                  <Loader2 className="h-4 w-4 animate-spin text-zinc-500" />
+                  <span className="font-mono text-xs text-zinc-500">
+                    Inspecting {getHostnameLabel(activeSource)}…
+                  </span>
+                </div>
+                <div className="mt-3 h-1.5 w-full animate-pulse rounded-full bg-zinc-200 dark:bg-zinc-800" />
+              </div>
+              <div className="space-y-3 rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-xs dark:border-zinc-800 dark:bg-[#111113]">
+                <div className="h-4 w-28 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
+                <div className="h-9 w-full animate-pulse rounded-lg bg-zinc-100 dark:bg-zinc-900" />
+                <div className="h-4 w-32 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
+                <div className="h-20 w-full animate-pulse rounded-lg bg-zinc-100 dark:bg-zinc-900" />
+                <div className="h-9 w-full animate-pulse rounded-lg bg-zinc-100 dark:bg-zinc-900" />
+              </div>
+            </div>
+            <div className="lg:col-span-7">
+              <div className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white shadow-xs dark:border-zinc-800 dark:bg-[#111113]">
+                <div className="border-b border-[#E4E4E7] px-4 py-3 dark:border-zinc-800">
+                  <div className="h-6 w-64 animate-pulse rounded-lg bg-zinc-100 dark:bg-zinc-900" />
+                </div>
+                <div className="bg-preview-dots bg-[#FAFAFA]/70 p-8 dark:bg-zinc-950/60">
+                  <div className="mx-auto max-w-xl overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white dark:border-zinc-800 dark:bg-[#111113]">
+                    <div className="aspect-[1.91/1] w-full animate-pulse bg-zinc-100 dark:bg-zinc-900" />
+                    <div className="space-y-2 p-4">
+                      <div className="h-4 w-3/4 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
+                      <div className="h-3 w-1/2 animate-pulse rounded bg-zinc-100 dark:bg-zinc-900" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        ) : (
+          <section className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
           {/* Left Column (40% = 5/12): Audit, Editor & OG Builder */}
           <div className="space-y-4 lg:col-span-5">
             <HealthAuditStrip
@@ -684,6 +734,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
             />
           </div>
         </section>
+        )}
 
         {/* Minimal Footer */}
         <footer className="mt-14 flex flex-wrap items-center justify-between gap-2 border-t border-[#E4E4E7] pt-6 text-xs text-zinc-500 dark:border-zinc-800">
