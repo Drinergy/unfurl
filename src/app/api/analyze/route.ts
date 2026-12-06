@@ -132,9 +132,25 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   }
 
+  const MAX_POST_BODY_BYTES = 2_000_000;
+  const contentLength = Number.parseInt(request.headers.get("content-length") ?? "", 10);
+  if (Number.isFinite(contentLength) && contentLength > MAX_POST_BODY_BYTES) {
+    return NextResponse.json(
+      { error: "Request body exceeds the 2 MB size limit." },
+      { status: 413 }
+    );
+  }
+
   let body: unknown;
   try {
-    body = await request.json();
+    const rawText = await request.text();
+    if (Buffer.byteLength(rawText, "utf-8") > MAX_POST_BODY_BYTES) {
+      return NextResponse.json(
+        { error: "Request body exceeds the 2 MB size limit." },
+        { status: 413 }
+      );
+    }
+    body = JSON.parse(rawText);
   } catch {
     return NextResponse.json({ error: "Invalid JSON request body." }, { status: 400 });
   }

@@ -8,6 +8,7 @@ import type { AuditResult, AuditStatus, ImageHealth, UnfurlMetadata } from "@/li
 interface HealthAuditStripProps {
   audit: AuditResult;
   imageHealth: ImageHealth;
+  currentOgImage: string;
   onFixMissing: () => void;
   onFocusField: (field: keyof UnfurlMetadata) => void;
 }
@@ -15,6 +16,7 @@ interface HealthAuditStripProps {
 export function HealthAuditStrip({
   audit,
   imageHealth,
+  currentOgImage,
   onFixMissing,
   onFocusField,
 }: HealthAuditStripProps) {
@@ -117,7 +119,7 @@ export function HealthAuditStrip({
         </div>
       </div>
 
-      {imageHealth.checked && imageHealth.url && (
+      {imageHealth.checked && imageHealth.url && imageHealth.url === currentOgImage && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[#E4E4E7] px-4 py-2 font-mono text-[11px] text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
           <span>
             og:image{" "}

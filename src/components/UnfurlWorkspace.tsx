@@ -455,6 +455,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
             <HealthAuditStrip
               audit={liveAudit}
               imageHealth={imageHealth}
+              currentOgImage={meta.ogImage}
               onFixMissing={handleFixMissing}
               onFocusField={handleFocusField}
             />

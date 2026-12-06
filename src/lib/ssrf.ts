@@ -102,45 +102,78 @@ function isBlockedIpv4(ip: string): boolean {
   return false;
 }
 
-function extractIpv4FromMappedIpv6(ip: string): string | null {
-  const lower = ip.toLowerCase();
-  // Dotted form: ::ffff:127.0.0.1
-  const dotted = lower.match(/^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/);
-  if (dotted) return dotted[1];
+function expandIpv6ToHextets(rawIp: string): number[] | null {
+  const ip = rawIp.toLowerCase().split("%")[0];
+  let working = ip;
 
-  // Hex form: ::ffff:7f00:1 or 0:0:0:0:0:ffff:7f00:0001
-  const hex = lower.match(/^(?:::|(?:\d{1,4}:){5})ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
-  if (hex) {
-    const hi = parseInt(hex[1], 16);
-    const lo = parseInt(hex[2], 16);
-    return `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
+  // Convert trailing embedded IPv4 (e.g., ::ffff:127.0.0.1 or 0:0:0:0:0:ffff:127.0.0.1) into 2 hextets
+  const lastColon = working.lastIndexOf(":");
+  if (lastColon !== -1 && working.slice(lastColon + 1).includes(".")) {
+    const v4Int = parseIpv4ToInt(working.slice(lastColon + 1));
+    if (v4Int === null) return null;
+    const hi = ((v4Int >>> 16) & 0xffff).toString(16);
+    const lo = (v4Int & 0xffff).toString(16);
+    working = `${working.slice(0, lastColon + 1)}${hi}:${lo}`;
   }
-  return null;
+
+  const halves = working.split("::");
+  if (halves.length > 2) return null;
+
+  const left = halves[0] ? halves[0].split(":").filter(Boolean) : [];
+  const right = halves.length === 2 && halves[1] ? halves[1].split(":").filter(Boolean) : [];
+
+  if (halves.length === 1 && left.length !== 8) return null;
+  const missing = 8 - (left.length + right.length);
+  if (missing < 0) return null;
+
+  const fullParts =
+    halves.length === 2 ? [...left, ...Array<string>(missing).fill("0"), ...right] : left;
+  if (fullParts.length !== 8) return null;
+
+  const hextets: number[] = [];
+  for (const part of fullParts) {
+    if (!/^[0-9a-f]{1,4}$/.test(part)) return null;
+    hextets.push(parseInt(part, 16));
+  }
+  return hextets;
+}
+
+function hextetsToIpv4(hi: number, lo: number): string {
+  return `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
 }
 
 function isBlockedIpv6(rawIp: string): boolean {
-  const ip = rawIp.toLowerCase().split("%")[0]; // strip zone id if any
-  if (ip === "::" || ip === "::1" || ip === "0:0:0:0:0:0:0:0" || ip === "0:0:0:0:0:0:0:1") {
-    return true;
+  const h = expandIpv6ToHextets(rawIp);
+  if (!h) return true;
+
+  const isAllZeroPrefix6 =
+    h[0] === 0 && h[1] === 0 && h[2] === 0 && h[3] === 0 && h[4] === 0 && h[5] === 0;
+  const isAllZeroPrefix5 = h[0] === 0 && h[1] === 0 && h[2] === 0 && h[3] === 0 && h[4] === 0;
+
+  // Unspecified (::) and Loopback (::1)
+  if (isAllZeroPrefix6 && h[6] === 0 && (h[7] === 0 || h[7] === 1)) return true;
+
+  // IPv4-compatible (::a.b.c.d)
+  if (isAllZeroPrefix6 && (h[6] !== 0 || h[7] !== 0)) {
+    return isBlockedIpv4(hextetsToIpv4(h[6], h[7]));
   }
 
-  const mappedV4 = extractIpv4FromMappedIpv6(ip);
-  if (mappedV4) {
-    return isBlockedIpv4(mappedV4);
+  // IPv4-mapped (::ffff:a.b.c.d in any compressed/expanded/hex form)
+  if (isAllZeroPrefix5 && h[5] === 0xffff) {
+    return isBlockedIpv4(hextetsToIpv4(h[6], h[7]));
   }
 
-  const firstHextet = ip.split(":")[0];
-  if (firstHextet) {
-    const val = parseInt(firstHextet, 16);
-    if (!Number.isNaN(val)) {
-      // Unique local fc00::/7
-      if ((val & 0xfe00) === 0xfc00) return true;
-      // Link-local fe80::/10
-      if ((val & 0xffc0) === 0xfe80) return true;
-      // Multicast ff00::/8
-      if ((val & 0xff00) === 0xff00) return true;
-    }
+  // NAT64 well-known prefix (64:ff9b::/96)
+  if (h[0] === 0x0064 && h[1] === 0xff9b && h[2] === 0 && h[3] === 0 && h[4] === 0 && h[5] === 0) {
+    return isBlockedIpv4(hextetsToIpv4(h[6], h[7]));
   }
+
+  // Unique local fc00::/7
+  if ((h[0] & 0xfe00) === 0xfc00) return true;
+  // Link-local fe80::/10
+  if ((h[0] & 0xffc0) === 0xfe80) return true;
+  // Multicast ff00::/8
+  if ((h[0] & 0xff00) === 0xff00) return true;
 
   return false;
 }
