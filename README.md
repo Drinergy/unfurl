@@ -1,18 +1,32 @@
-# Unfurl
+<p align="center">
+  <img src="./src/app/icon.svg" alt="Unfurl logo" width="56" height="56" />
+</p>
 
-**Inspect, audit, preview, and generate Open Graph & Meta tags — with a free Dynamic OG Image Builder.**
+<h1 align="center">unfurl</h1>
 
-Unfurl is a fast, stateless, zero-database web tool for developers and makers to test how links look across social platforms, messaging apps, and search engines, catch missing or broken tags, export ready-to-paste HTML or Next.js `metadata`, and generate `1200×630` Open Graph cards for free.
+<p align="center">
+  <strong>See how your links unfurl across social, search, and AI.</strong><br />
+  Free, open-source, stateless Open Graph, SEO &amp; GEO inspector with a 1200×630 dynamic OG image builder.
+</p>
+
+<p align="center">
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-09090B?style=flat-square" alt="GPL-3.0 License" /></a>
+  <img src="https://img.shields.io/badge/Next.js-App%20Router-09090B?style=flat-square" alt="Next.js App Router" />
+  <img src="https://img.shields.io/badge/TypeScript-Strict-09090B?style=flat-square" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Database-None%20(Stateless)-09090B?style=flat-square" alt="Stateless" />
+</p>
+
+---
 
 ## Features
 
-- **URL Audit & Health Score** — Scrapes `<head>` metadata server-side, checks `og:image` reachability, size, and dimensions, and grades pages across Missing Core Tags, Character Limits, Image Health, and Platform Fallbacks.
-- **Multi-Platform Live Previews** — Real-time cards for **X (Twitter)**, **Facebook**, **LinkedIn**, **Discord**, **Slack**, **WhatsApp / iMessage**, and **Google Search (Desktop & Mobile)** with **Grid View** and **Focus View**.
-- **Interactive Meta Editor & Quick Fix** — Edit any tag with live monospace character counters, real-time re-auditing, and one-click **Fix Missing Tags**.
-- **Code Export** — One-click copy for **Standard HTML** (`<meta>` tags) and **Next.js App Router** (`export const metadata`).
-- **Localhost / Raw HTML Mode** — Paste raw `<head>` HTML directly to audit and preview pages running on `localhost` before deploying.
-- **Free Dynamic OG Image Builder (`/api/og`)** — Powered by `next/og` (`ImageResponse`) with Minimalist, Blog Post, and SaaS Product templates in Light/Dark modes. Download as a `1200×630` PNG or copy a hosted dynamic URL.
-- **Shareable Audits & Cache Debuggers** — Share audit links via `/?url=example.com` and jump straight to the Facebook Sharing Debugger, LinkedIn Post Inspector, and X Card Validator.
+- **0–100 OG, SEO & GEO Audit** — Scrapes `<head>` metadata server-side, verifies `og:image` reachability, content type, file size (≤ 5 MB), and pixel dimensions, and audits **GEO / AI Search Readiness** (`JSON-LD` structured data, `robots` indexing directives, `<html lang>`, and `/llms.txt`).
+- **8-Platform Live Previews** — Studio Focus View + 1-click Grid View for **X (Twitter)**, **Facebook**, **LinkedIn**, **Discord**, **Slack**, **WhatsApp / iMessage**, and **Google Search (Desktop & Mobile)**.
+- **Interactive Meta Editor & Quick Fix** — Edit tags with live monospace character counters, real-time score updates, highlighted auto-filled fields, and one-click **HTML `<meta>`** or **Next.js `metadata`** export.
+- **Stack-Agnostic Fix with AI Prompt** — Generates a direct, framework-agnostic prompt with exact `live → target` diffs, remaining OG/SEO/GEO issues, and pre-filled Schema.org JSON-LD + `/llms.txt` templates for Cursor, Claude Code, Antigravity, or Copilot.
+- **Localhost / Raw HTML Mode** — Paste raw `<head>` HTML directly to audit and preview local or auth-gated pages before deploying.
+- **Free Dynamic OG Image Builder (`/api/v1/og`)** — Powered by `next/og` (`ImageResponse`) with Minimalist, Blog, and SaaS templates in Light & Dark modes. Download a `1200×630` PNG or copy a hosted dynamic URL.
+- **Shareable Audits & Cache Debuggers** — Share results via `/?url=example.com` and jump directly to Facebook Sharing Debugger, LinkedIn Post Inspector, and X Card Validator.
 
 ## Tech Stack
 
@@ -20,34 +34,35 @@ Unfurl is a fast, stateless, zero-database web tool for developers and makers to
 - **Styling:** Tailwind CSS + Geist / Geist Mono
 - **HTML Parsing:** `cheerio`
 - **OG Image Generation:** `next/og` (`ImageResponse` / Satori + Resvg)
-- **Hosting:** Vercel (stateless, zero-database)
+- **Testing:** Vitest
+- **Architecture:** Stateless, zero-database
 
-## Getting Started
+## Quick Start
 
 ```bash
-git clone git@github.com:Drinergy/unfurl.git
+git clone https://github.com/Drinergy/unfurl.git
 cd unfurl
 npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to use Unfurl locally.
+Open [http://localhost:3000](http://localhost:3000).
 
-### Scripts
+### Available Scripts
 
 ```bash
 npm run dev        # Start local development server
 npm run lint       # Run ESLint
-npm run typecheck  # Run TypeScript compiler check
-npm test           # Run automated unit tests
-npm run build      # Create production build
+npm run typecheck  # Run TypeScript check
+npm test           # Run unit & API route tests
+npm run build      # Build for production
 ```
 
-## API Endpoints
+## API Reference
 
 ### `POST /api/v1/analyze` (also `GET /api/v1/analyze?url=...`)
 
-Fetches a target URL server-side through an SSRF-safe validator, parses `<head>` metadata + GEO signals with `cheerio`, checks `og:image` health and `/llms.txt`, and returns structured `meta`, `imageHealth`, `llmsTxt`, and `audit` JSON.
+Fetches a target URL server-side through an SSRF-safe validator (or accepts `{ "html": "..." }` for localhost Raw HTML mode), parses `<head>` metadata and GEO signals with `cheerio`, checks `og:image` health and `/llms.txt` in parallel, and returns structured `meta`, `imageHealth`, `llmsTxt`, and `audit` JSON.
 
 ### `GET /api/v1/og`
 
@@ -57,14 +72,27 @@ Query parameters: `title`, `subtitle`, `domain`, `template` (`minimalist` | `blo
 
 *(Unversioned `/api/analyze` and `/api/og` remain available as backwards-compatible aliases to `v1`.)*
 
-## Security
+## Security & Privacy
 
-Every server-side outbound request (HTML scraping, `og:image` verification, redirect hops, and external logo images) validates `http:`/`https:` schemes, resolves DNS to block loopback, private, link-local, CGNAT, and cloud metadata IP ranges, caps redirects and payload size, and enforces a 5-second timeout.
+- **Zero storage:** No user accounts, no database, and no tracking cookies. URLs and HTML are processed transiently in memory.
+- **SSRF defense-in-depth:** Every server-side outbound fetch (page HTML, `og:image` checks, `/llms.txt`, redirect hops, and external `logo` URLs in `/api/v1/og`) enforces `http:`/`https:` only, rejects URL credentials, resolves DNS to block loopback, private, link-local, CGNAT, NAT64, IPv4-mapped IPv6, and cloud metadata IP ranges, caps redirects (max 3) and response sizes, and enforces strict timeouts.
+- **Reporting vulnerabilities:** Please report security issues privately via GitHub **Security Advisories (Private Vulnerability Reporting)** rather than opening a public issue.
 
-## Deploying to Vercel
+## Deploy Your Own
 
-Unfurl is stateless and requires no database or environment variables. Import the repository into Vercel and deploy with the default Next.js preset.
+Unfurl is stateless and requires no database or required environment variables. Import the repository into **Vercel** and deploy with the default Next.js preset.
+
+*(Optional: set `NEXT_PUBLIC_SITE_URL` to your deployed domain for canonical self-metadata.)*
+
+## Contributing
+
+Contributions are welcome:
+
+1. Fork the repository and branch off `development` (`git checkout -b feat/your-feature`).
+2. Keep changes focused and add unit tests for domain logic or API changes.
+3. Verify `npm run lint`, `npm run typecheck`, and `npm test` all pass.
+4. Open a pull request targeting `development`.
 
 ## License
 
-GNU General Public License v3.0 (GPL-3.0) — free and open source forever. See [LICENSE](LICENSE).
+Released under the **GNU General Public License v3.0 (GPL-3.0)** — free and open source forever. See [LICENSE](./LICENSE) for full terms.
