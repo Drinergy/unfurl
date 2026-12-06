@@ -9,8 +9,8 @@ interface HeroMagnifierProps {
 
 const LENS_SIZE = 112;
 const LENS_RADIUS = LENS_SIZE / 2;
-const ZOOM = 1.22;
-const DURATION_MS = 2600;
+const MAX_ZOOM = 1.22;
+const DURATION_MS = 3100;
 
 interface LensState {
   cx: number;
@@ -19,6 +19,7 @@ interface LensState {
   height: number;
   opacity: number;
   scale: number;
+  zoom: number;
 }
 
 function easeInOutCubic(t: number): number {
@@ -61,37 +62,41 @@ export function HeroMagnifier({ children, className = "" }: HeroMagnifierProps) 
         return;
       }
 
-      // Organic inspection path across headline -> subtitle -> intro
+      // Organic inspection path across headline -> subtitle -> intro -> gentle lift-off
       let nx: number;
       let ny: number;
 
-      if (p < 0.45) {
+      if (p < 0.42) {
         // Sweep left-to-right across the main hook
-        const t = easeInOutCubic(p / 0.45);
+        const t = easeInOutCubic(p / 0.42);
         nx = lerp(0.18, 0.82, t);
         ny = lerp(0.24, 0.28, t) - Math.sin(t * Math.PI) * 0.05;
-      } else if (p < 0.82) {
+      } else if (p < 0.77) {
         // Dip down and inspect across the second line & intro
-        const t = easeInOutCubic((p - 0.45) / 0.37);
-        nx = lerp(0.82, 0.36, t);
-        ny = lerp(0.28, 0.72, t) + Math.sin(t * Math.PI) * 0.04;
+        const t = easeInOutCubic((p - 0.42) / 0.35);
+        nx = lerp(0.82, 0.42, t);
+        ny = lerp(0.28, 0.7, t) + Math.sin(t * Math.PI) * 0.04;
       } else {
-        // Gentle settle & pause as it fades out
-        const t = easeInOutCubic((p - 0.82) / 0.18);
-        nx = lerp(0.36, 0.46, t);
-        ny = lerp(0.72, 0.68, t);
+        // Gentle lift-off drift as the glass moves away from the page
+        const t = easeInOutCubic((p - 0.77) / 0.23);
+        nx = lerp(0.42, 0.48, t);
+        ny = lerp(0.7, 0.6, t);
       }
 
-      // Smooth fade-in and fade-out
+      // Smooth fade-in, optical zoom settle, and lift-off fade-out
       let opacity = 1;
       let scale = 1;
+      let zoom = MAX_ZOOM;
       if (p < 0.1) {
-        opacity = p / 0.1;
-        scale = lerp(0.85, 1, p / 0.1);
-      } else if (p > 0.84) {
-        const fadeT = (p - 0.84) / 0.16;
-        opacity = 1 - fadeT;
-        scale = lerp(1, 0.9, fadeT);
+        const t = easeInOutCubic(p / 0.1);
+        opacity = t;
+        scale = lerp(0.84, 1, t);
+        zoom = lerp(1.04, MAX_ZOOM, t);
+      } else if (p > 0.77) {
+        const t = easeInOutCubic((p - 0.77) / 0.23);
+        opacity = 1 - t;
+        scale = lerp(1, 0.8, t);
+        zoom = lerp(MAX_ZOOM, 1, t);
       }
 
       setLens({
@@ -101,6 +106,7 @@ export function HeroMagnifier({ children, className = "" }: HeroMagnifierProps) 
         height,
         opacity,
         scale,
+        zoom,
       });
 
       if (p < 1) {
@@ -138,7 +144,7 @@ export function HeroMagnifier({ children, className = "" }: HeroMagnifierProps) 
                 width: lens.width,
                 height: lens.height,
                 transformOrigin: "0 0",
-                transform: `translate3d(${LENS_RADIUS - lens.cx * ZOOM}px, ${LENS_RADIUS - lens.cy * ZOOM}px, 0) scale(${ZOOM})`,
+                transform: `translate3d(${LENS_RADIUS - lens.cx * lens.zoom}px, ${LENS_RADIUS - lens.cy * lens.zoom}px, 0) scale(${lens.zoom})`,
               }}
             >
               {children}
