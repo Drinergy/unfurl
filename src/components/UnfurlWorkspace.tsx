@@ -374,13 +374,10 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
               </span>
             </h1>
 
-            <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-zinc-600 sm:text-[15px] dark:text-zinc-400">
-              Paste any URL or <code className="font-mono text-xs text-[#09090B] dark:text-zinc-200">localhost</code>{" "}
-              <code className="font-mono text-xs text-[#09090B] dark:text-zinc-200">&lt;head&gt;</code> to audit
-              Open Graph, SEO, and GEO (JSON-LD &amp; <code className="font-mono text-xs text-[#09090B] dark:text-zinc-200">/llms.txt</code>),
-              preview cards across 8 platforms, build free{" "}
+            <p className="mx-auto mt-3.5 max-w-lg text-sm leading-relaxed text-zinc-600 sm:text-[15px] dark:text-zinc-400">
+              Audit Open Graph, SEO &amp; GEO tags, preview 8 platforms live, and generate free{" "}
               <code className="font-mono text-xs text-[#09090B] dark:text-zinc-200">1200×630</code> OG
-              images, or copy an AI fix prompt.
+              cards.
             </p>
           </HeroMagnifier>
 
@@ -528,23 +525,23 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
             )}
           </div>
 
-          {/* Value Strip */}
-          <div className="mx-auto mt-8 flex max-w-2xl flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-zinc-500 dark:text-zinc-400">
-            <span className="inline-flex items-center gap-1.5">
+          {/* Single-Line Value Strip */}
+          <div className="mx-auto mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-zinc-500 sm:flex-nowrap dark:text-zinc-400">
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
               <ShieldCheck className="h-3.5 w-3.5 text-zinc-700 dark:text-zinc-300" />
-              OG, SEO &amp; GEO Audit
+              OG &amp; GEO Audit
             </span>
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
               <Eye className="h-3.5 w-3.5 text-zinc-700 dark:text-zinc-300" />
-              8 Social &amp; Search Previews
+              8 Live Previews
             </span>
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
               <Sparkles className="h-3.5 w-3.5 text-zinc-700 dark:text-zinc-300" />
-              Free 1200×630 OG Builder
+              Free OG Builder
             </span>
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
               <Code className="h-3.5 w-3.5 text-zinc-700 dark:text-zinc-300" />
-              1-Click AI Fix Prompt
+              AI Fix Prompt
             </span>
           </div>
         </div>
