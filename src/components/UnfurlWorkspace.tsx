@@ -41,7 +41,7 @@ import { LegalModal, type LegalDocType } from "./LegalModal";
 import { MetaEditor } from "./MetaEditor";
 import { OgImageBuilder } from "./OgImageBuilder";
 import { PlatformPreviews } from "./PlatformPreviews";
-import { TurnstileWidget } from "./TurnstileWidget";
+import { TurnstileWidget, type TurnstileHandle } from "./TurnstileWidget";
 import { UnfurlLogo } from "./UnfurlLogo";
 
 const GITHUB_URL = "https://github.com/Drinergy/unfurl";
@@ -91,9 +91,8 @@ export function UnfurlWorkspace({
   const [rawHtmlInput, setRawHtmlInput] = useState("");
   const [loading, setLoading] = useState(hasInitialUrl);
   const [initialPending, setInitialPending] = useState(hasInitialUrl);
-  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
-  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const initialTriggeredRef = useRef(false);
+  const turnstileRef = useRef<TurnstileHandle | null>(null);
   const [errorState, setErrorState] = useState<{
     message: string;
     suggestRawHtml: boolean;
@@ -198,19 +197,10 @@ export function UnfurlWorkspace({
   }
 
   const analyzeUrl = useCallback(
-    async (targetUrl: string, syncQuery = true, overrideTurnstileToken?: string | null) => {
+    async (targetUrl: string, syncQuery = true) => {
       const trimmed = targetUrl.trim();
       if (!trimmed) {
         setErrorState({ message: "Please enter a URL to inspect.", suggestRawHtml: false });
-        return;
-      }
-
-      const activeTurnstile = overrideTurnstileToken ?? turnstileToken;
-      if (turnstileSiteKey && !activeTurnstile) {
-        setErrorState({
-          message: "Please wait for human verification to complete, then click Unfurl.",
-          suggestRawHtml: false,
-        });
         return;
       }
 
@@ -218,6 +208,11 @@ export function UnfurlWorkspace({
       setErrorState(null);
 
       try {
+        let cfToken: string | undefined;
+        if (turnstileSiteKey && turnstileRef.current) {
+          cfToken = await turnstileRef.current.execute();
+        }
+
         const res = await fetch("/api/v1/analyze", {
           method: "POST",
           headers: {
@@ -226,7 +221,7 @@ export function UnfurlWorkspace({
           },
           body: JSON.stringify({
             url: trimmed,
-            ...(activeTurnstile ? { turnstileToken: activeTurnstile } : {}),
+            ...(cfToken ? { turnstileToken: cfToken } : {}),
           }),
         });
 
@@ -260,20 +255,20 @@ export function UnfurlWorkspace({
           nextUrl.searchParams.set("url", data.finalUrl);
           window.history.replaceState({}, "", nextUrl.toString());
         }
-      } catch {
+      } catch (err) {
         setErrorState({
-          message: "Network error while analyzing URL. Please try again.",
+          message:
+            err instanceof Error
+              ? err.message
+              : "Network error while analyzing URL. Please try again.",
           suggestRawHtml: false,
         });
       } finally {
         setLoading(false);
         setInitialPending(false);
-        if (turnstileSiteKey) {
-          setTurnstileResetKey((k) => k + 1);
-        }
       }
     },
-    [analyzeToken, turnstileSiteKey, turnstileToken]
+    [analyzeToken, turnstileSiteKey]
   );
 
   const analyzeRawHtml = useCallback(
@@ -286,18 +281,15 @@ export function UnfurlWorkspace({
         return;
       }
 
-      if (turnstileSiteKey && !turnstileToken) {
-        setErrorState({
-          message: "Please wait for human verification to complete, then try again.",
-          suggestRawHtml: false,
-        });
-        return;
-      }
-
       setLoading(true);
       setErrorState(null);
 
       try {
+        let cfToken: string | undefined;
+        if (turnstileSiteKey && turnstileRef.current) {
+          cfToken = await turnstileRef.current.execute();
+        }
+
         const res = await fetch("/api/v1/analyze", {
           method: "POST",
           headers: {
@@ -306,7 +298,7 @@ export function UnfurlWorkspace({
           },
           body: JSON.stringify({
             html,
-            ...(turnstileToken ? { turnstileToken } : {}),
+            ...(cfToken ? { turnstileToken: cfToken } : {}),
           }),
         });
 
@@ -331,60 +323,30 @@ export function UnfurlWorkspace({
         setIsSample(false);
         setQuickFixFeedback(null);
         setRevealKey((k) => k + 1);
-      } catch {
+      } catch (err) {
         setErrorState({
-          message: "Failed to parse raw HTML. Please try again.",
+          message:
+            err instanceof Error ? err.message : "Failed to parse raw HTML. Please try again.",
           suggestRawHtml: false,
         });
       } finally {
         setLoading(false);
         setInitialPending(false);
-        if (turnstileSiteKey) {
-          setTurnstileResetKey((k) => k + 1);
-        }
       }
     },
-    [analyzeToken, turnstileSiteKey, turnstileToken]
+    [analyzeToken, turnstileSiteKey]
   );
 
   useEffect(() => {
     if (!initialUrlParam || !initialUrlParam.trim()) return;
     if (initialTriggeredRef.current) return;
-    if (turnstileSiteKey && !turnstileToken) return;
 
     initialTriggeredRef.current = true;
     const timer = window.setTimeout(() => {
-      void analyzeUrl(initialUrlParam, false, turnstileToken);
+      void analyzeUrl(initialUrlParam, false);
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [initialUrlParam, analyzeUrl, turnstileSiteKey, turnstileToken]);
-
-  // Prevent infinite skeleton on /?url=... if Turnstile is blocked by an ad-blocker
-  useEffect(() => {
-    if (!initialPending || !turnstileSiteKey || turnstileToken) return;
-    const fallbackTimer = window.setTimeout(() => {
-      setInitialPending(false);
-      setLoading(false);
-      setErrorState({
-        message:
-          "Human verification could not load (it may be blocked by an ad-blocker). Allow Cloudflare Turnstile or refresh to try again.",
-        suggestRawHtml: false,
-      });
-    }, 8000);
-    return () => window.clearTimeout(fallbackTimer);
-  }, [initialPending, turnstileSiteKey, turnstileToken]);
-
-  const handleTurnstileError = useCallback(() => {
-    if (initialPending) {
-      setInitialPending(false);
-      setLoading(false);
-    }
-    setErrorState({
-      message:
-        "Human verification failed to load (it may be blocked by an ad-blocker). Allow Cloudflare Turnstile or refresh to continue.",
-      suggestRawHtml: false,
-    });
-  }, [initialPending]);
+  }, [initialUrlParam, analyzeUrl]);
 
   function handleMetaPatch(patch: Partial<UnfurlMetadata>) {
     setMeta((prev) => ({ ...prev, ...patch }));
@@ -657,13 +619,7 @@ export function UnfurlWorkspace({
               </form>
             )}
 
-            <TurnstileWidget
-              siteKey={turnstileSiteKey}
-              theme={darkMode ? "dark" : "light"}
-              resetKey={turnstileResetKey}
-              onToken={setTurnstileToken}
-              onError={handleTurnstileError}
-            />
+            <TurnstileWidget ref={turnstileRef} siteKey={turnstileSiteKey} />
 
             {errorState && (
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50/80 px-4 py-2.5 text-left text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400">
