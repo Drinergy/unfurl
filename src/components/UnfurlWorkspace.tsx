@@ -141,11 +141,9 @@ export function UnfurlWorkspace({
 
   useEffect(() => {
     const saved = window.localStorage.getItem("unfurl-theme");
-    const prefersDark =
-      saved === "dark" ||
-      (!saved && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-    document.documentElement.classList.toggle("dark", prefersDark);
-    const frame = window.requestAnimationFrame(() => setDarkMode(prefersDark));
+    const isDark = saved === "dark";
+    document.documentElement.classList.toggle("dark", isDark);
+    const frame = window.requestAnimationFrame(() => setDarkMode(isDark));
     return () => window.cancelAnimationFrame(frame);
   }, []);
 
