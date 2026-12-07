@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -148,13 +149,54 @@ export function UnfurlWorkspace({
     return () => window.cancelAnimationFrame(frame);
   }, []);
 
-  function toggleTheme() {
-    setDarkMode((prev) => {
-      const next = !prev;
+  function toggleTheme(event: React.MouseEvent<HTMLButtonElement>) {
+    const next = !darkMode;
+    const applyTheme = () => {
+      flushSync(() => {
+        setDarkMode(next);
+      });
       document.documentElement.classList.toggle("dark", next);
       window.localStorage.setItem("unfurl-theme", next ? "dark" : "light");
-      return next;
-    });
+    };
+
+    const doc = document as Document & {
+      startViewTransition?: (callback: () => void) => { ready: Promise<void> };
+    };
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (!doc.startViewTransition || prefersReducedMotion) {
+      applyTheme();
+      return;
+    }
+
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const maxRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
+    );
+
+    const transition = doc.startViewTransition(applyTheme);
+    transition.ready
+      .then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${maxRadius}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: 420,
+            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+            pseudoElement: "::view-transition-new(root)",
+          }
+        );
+      })
+      .catch(() => {
+        // Ignore if transition was interrupted
+      });
   }
 
   const analyzeUrl = useCallback(
@@ -439,9 +481,22 @@ export function UnfurlWorkspace({
               onClick={toggleTheme}
               title={darkMode ? "Switch to light mode" : "Switch to dark mode"}
               aria-label="Toggle theme"
-              className="rounded-lg border border-[#E4E4E7] bg-white p-2 text-zinc-600 transition hover:border-zinc-300 hover:text-[#09090B] dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-400 dark:hover:text-white"
+              className="group relative h-8 w-8 overflow-hidden rounded-lg border border-[#E4E4E7] bg-white text-zinc-600 transition hover:border-zinc-300 hover:text-[#09090B] dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-400 dark:hover:text-white"
             >
-              {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              <Sun
+                className={`absolute inset-0 m-auto h-4 w-4 transition-all duration-300 ${
+                  darkMode
+                    ? "rotate-0 scale-100 opacity-100"
+                    : "-rotate-90 scale-50 opacity-0"
+                }`}
+              />
+              <Moon
+                className={`absolute inset-0 m-auto h-4 w-4 transition-all duration-300 ${
+                  darkMode
+                    ? "rotate-90 scale-50 opacity-0"
+                    : "rotate-0 scale-100 opacity-100"
+                }`}
+              />
             </button>
 
             <a
