@@ -1,12 +1,52 @@
 import { describe, expect, it } from "vitest";
+import { ANALYZE_TOKEN_HEADER, createAnalyzeToken } from "@/lib/request-token";
 import { POST as analyzePost } from "./v1/analyze/route";
 import { GET as ogGet } from "./v1/og/route";
 
+function sameOriginHeaders(ip: string, extra: Record<string, string> = {}): Record<string, string> {
+  return {
+    "content-type": "application/json",
+    origin: "http://localhost:3000",
+    host: "localhost:3000",
+    "sec-fetch-site": "same-origin",
+    [ANALYZE_TOKEN_HEADER]: createAnalyzeToken(),
+    "x-real-ip": ip,
+    ...extra,
+  };
+}
+
 describe("POST /api/v1/analyze route", () => {
+  it("rejects cross-origin or bare curl requests with 403", async () => {
+    const req = new Request("http://localhost:3000/api/v1/analyze", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ html: "<title>Test</title>" }),
+    });
+
+    const res = await analyzePost(req);
+    expect(res.status).toBe(403);
+  });
+
+  it("rejects missing or invalid request tokens with 401", async () => {
+    const req = new Request("http://localhost:3000/api/v1/analyze", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        origin: "http://localhost:3000",
+        host: "localhost:3000",
+        "sec-fetch-site": "same-origin",
+      },
+      body: JSON.stringify({ html: "<title>Test</title>" }),
+    });
+
+    const res = await analyzePost(req);
+    expect(res.status).toBe(401);
+  });
+
   it("returns 400 on invalid JSON", async () => {
     const req = new Request("http://localhost:3000/api/v1/analyze", {
       method: "POST",
-      headers: { "content-type": "application/json", "x-forwarded-for": "198.51.100.10" },
+      headers: sameOriginHeaders("198.51.100.10"),
       body: "{bad-json",
     });
 
@@ -17,11 +57,9 @@ describe("POST /api/v1/analyze route", () => {
   it("returns 413 when request body exceeds 2 MB", async () => {
     const req = new Request("http://localhost:3000/api/v1/analyze", {
       method: "POST",
-      headers: {
-        "content-type": "application/json",
+      headers: sameOriginHeaders("198.51.100.11", {
         "content-length": String(2_500_000),
-        "x-forwarded-for": "198.51.100.11",
-      },
+      }),
       body: JSON.stringify({ html: "x" }),
     });
 
@@ -32,7 +70,7 @@ describe("POST /api/v1/analyze route", () => {
   it("parses and audits raw HTML in localhost mode", async () => {
     const req = new Request("http://localhost:3000/api/v1/analyze", {
       method: "POST",
-      headers: { "content-type": "application/json", "x-forwarded-for": "198.51.100.12" },
+      headers: sameOriginHeaders("198.51.100.12"),
       body: JSON.stringify({
         html: `<head><title>Local App</title><meta name="description" content="Testing local metadata parsing end-to-end through the API route." /><meta property="og:title" content="Local App" /></head>`,
       }),
@@ -40,7 +78,11 @@ describe("POST /api/v1/analyze route", () => {
 
     const res = await analyzePost(req);
     expect(res.status).toBe(200);
-    const data = (await res.json()) as { mode: string; meta: { title: string }; audit: { score: number } };
+    const data = (await res.json()) as {
+      mode: string;
+      meta: { title: string };
+      audit: { score: number };
+    };
     expect(data.mode).toBe("html");
     expect(data.meta.title).toBe("Local App");
     expect(typeof data.audit.score).toBe("number");
@@ -52,7 +94,7 @@ describe("GET /api/v1/og route", () => {
     const req = new Request(
       "http://localhost:3000/api/v1/og?title=Unfurl+Test&template=minimalist&theme=dark",
       {
-        headers: { "x-forwarded-for": "198.51.100.20" },
+        headers: { "x-real-ip": "198.51.100.20" },
       }
     );
 
