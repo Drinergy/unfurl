@@ -84,6 +84,12 @@ Unfurl is stateless and requires no database or required environment variables. 
 
 *(Optional: set `NEXT_PUBLIC_SITE_URL` to your deployed domain for canonical self-metadata.)*
 
+## Documentation
+
+- [How the Audit Engine Works](./docs/audit-engine.md) — Scoring formula, all 5 audit categories (OG, SEO & GEO), `og:image` header sniffing, and Quick Fix rules.
+- [How the "Fix with AI" Prompt Is Generated](./docs/ai-fix-prompt.md) — `live → target` diffing, GEO JSON-LD & `/llms.txt` templates, and stack-agnostic prompt design.
+- [Project Specification](./docs/unfurl_project_specification.md) — Original product architecture, UI layout, and branding spec.
+
 ## Contributing
 
 Contributions are welcome:
