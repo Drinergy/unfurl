@@ -33,6 +33,7 @@ interface TurnstileWidgetProps {
 }
 
 const SCRIPT_ID = "cf-turnstile-script";
+const SCRIPT_LOAD_TIMEOUT_MS = 8_000;
 const EXECUTE_TIMEOUT_MS = 10_000;
 
 /**
@@ -43,6 +44,7 @@ export const TurnstileWidget = forwardRef<TurnstileHandle, TurnstileWidgetProps>
   function TurnstileWidget({ siteKey }, ref) {
     const containerRef = useRef<HTMLDivElement | null>(null);
     const widgetIdRef = useRef<string | null>(null);
+    const hasExecutedRef = useRef(false);
     const pendingRef = useRef<{
       resolve: (token: string) => void;
       reject: (err: Error) => void;
@@ -73,6 +75,7 @@ export const TurnstileWidget = forwardRef<TurnstileHandle, TurnstileWidgetProps>
             resolve(widgetIdRef.current);
             return;
           }
+          hasExecutedRef.current = false;
           widgetIdRef.current = window.turnstile.render(containerRef.current, {
             sitekey: siteKey,
             theme: "auto",
@@ -114,20 +117,43 @@ export const TurnstileWidget = forwardRef<TurnstileHandle, TurnstileWidgetProps>
           document.head.appendChild(script);
         }
 
-        const onLoad = () => {
+        let settled = false;
+        const cleanupListeners = () => {
+          window.clearTimeout(loadTimer);
           script?.removeEventListener("load", onLoad);
           script?.removeEventListener("error", onError);
+        };
+
+        const onLoad = () => {
+          if (settled) return;
+          settled = true;
+          cleanupListeners();
           mountWidget();
         };
+
         const onError = () => {
-          script?.removeEventListener("load", onLoad);
-          script?.removeEventListener("error", onError);
+          if (settled) return;
+          settled = true;
+          cleanupListeners();
+          script?.remove();
           reject(
             new Error(
               "Human verification could not load (it may be blocked by an ad-blocker). Allow Cloudflare Turnstile and try again."
             )
           );
         };
+
+        const loadTimer = window.setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          cleanupListeners();
+          script?.remove();
+          reject(
+            new Error(
+              "Human verification timed out while loading. Allow Cloudflare Turnstile and try again."
+            )
+          );
+        }, SCRIPT_LOAD_TIMEOUT_MS);
 
         script.addEventListener("load", onLoad);
         script.addEventListener("error", onError);
@@ -150,7 +176,10 @@ export const TurnstileWidget = forwardRef<TurnstileHandle, TurnstileWidgetProps>
 
           pendingRef.current = { resolve, reject, timer };
           try {
-            window.turnstile?.reset(widgetId);
+            if (hasExecutedRef.current) {
+              window.turnstile?.reset(widgetId);
+            }
+            hasExecutedRef.current = true;
             window.turnstile?.execute(widgetId);
           } catch {
             clearPending(new Error("Failed to start human verification. Please try again."));
@@ -165,6 +194,7 @@ export const TurnstileWidget = forwardRef<TurnstileHandle, TurnstileWidgetProps>
         if (widgetIdRef.current && window.turnstile) {
           window.turnstile.remove(widgetIdRef.current);
           widgetIdRef.current = null;
+          hasExecutedRef.current = false;
         }
       };
     }, []);
