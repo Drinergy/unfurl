@@ -60,9 +60,9 @@ npm run build      # Build for production
 
 ## API Reference
 
-### `POST /api/v1/analyze` (also `GET /api/v1/analyze?url=...`)
+### `POST /api/v1/analyze`
 
-Fetches a target URL server-side through an SSRF-safe validator (or accepts `{ "html": "..." }` for localhost Raw HTML mode), parses `<head>` metadata and GEO signals with `cheerio`, checks `og:image` health and `/llms.txt` in parallel, and returns structured `meta`, `imageHealth`, `llmsTxt`, and `audit` JSON.
+Protected by Same-Origin checks, a 15-minute server-signed HMAC session token (`X-Unfurl-Token`), optional Cloudflare Turnstile verification, and per-IP rate limiting. Fetches a target URL server-side through an SSRF-safe validator (or accepts `{ "html": "..." }` for localhost Raw HTML mode), parses `<head>` metadata and GEO signals with `cheerio`, checks `og:image` health and `/llms.txt` in parallel, and returns structured `meta`, `imageHealth`, `llmsTxt`, and `audit` JSON.
 
 ### `GET /api/v1/og`
 
@@ -80,9 +80,12 @@ Query parameters: `title`, `subtitle`, `domain`, `template` (`minimalist` | `blo
 
 ## Deploy Your Own
 
-Unfurl is stateless and requires no database or required environment variables. Import the repository into **Vercel** and deploy with the default Next.js preset.
+Unfurl is stateless and requires no database. Import the repository into **Vercel** and deploy with the default Next.js preset.
 
-*(Optional: set `NEXT_PUBLIC_SITE_URL` to your deployed domain for canonical self-metadata.)*
+**Optional environment variables (recommended for public production):**
+- `NEXT_PUBLIC_SITE_URL` — Your deployed domain (e.g., `https://unfurl-meta.vercel.app`) for canonical self-metadata.
+- `UNFURL_TOKEN_SECRET` — Random secret used to sign 15-minute `/api/v1/analyze` request tokens.
+- `NEXT_PUBLIC_TURNSTILE_SITE_KEY` & `TURNSTILE_SECRET_KEY` — Enables Cloudflare Turnstile bot protection on `/api/v1/analyze`.
 
 ## Documentation
 

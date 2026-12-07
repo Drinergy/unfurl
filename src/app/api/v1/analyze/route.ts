@@ -3,6 +3,12 @@ import { auditMetadata } from "@/lib/audit";
 import { checkOgImageHealth, createUncheckedImageHealth } from "@/lib/image-health";
 import { parseMetadataFromHtml } from "@/lib/parser";
 import { analyzeRateLimiter, getClientIp } from "@/lib/rate-limit";
+import {
+  ANALYZE_TOKEN_HEADER,
+  isSameOriginRequest,
+  verifyAnalyzeToken,
+  verifyTurnstileToken,
+} from "@/lib/request-token";
 import { DEFAULT_MAX_HTML_BYTES, safeFetch, UnsafeUrlError } from "@/lib/ssrf";
 import type { AnalyzeResponse, LlmsTxtHealth } from "@/lib/types";
 
@@ -133,25 +139,29 @@ function handleHtmlAnalyze(rawHtml: string, baseUrl = ""): NextResponse {
   });
 }
 
-export async function GET(request: Request): Promise<NextResponse> {
-  const rate = analyzeRateLimiter.check(getClientIp(request.headers));
-  if (!rate.allowed) {
+export async function POST(request: Request): Promise<NextResponse> {
+  if (!isSameOriginRequest(request)) {
     return NextResponse.json(
-      { error: "Too many requests. Please try again in a moment." },
-      {
-        status: 429,
-        headers: { "Retry-After": String(rate.retryAfterSeconds) },
-      }
+      { error: "Forbidden: cross-origin or direct external API requests are not allowed." },
+      { status: 403 }
     );
   }
 
-  const { searchParams } = new URL(request.url);
-  const url = searchParams.get("url") ?? "";
-  return handleUrlAnalyze(url);
-}
+  const tokenCheck = verifyAnalyzeToken(request.headers.get(ANALYZE_TOKEN_HEADER));
+  if (!tokenCheck.ok) {
+    return NextResponse.json(
+      {
+        error: tokenCheck.expired
+          ? "Your 15-minute session token expired. Refresh the page to continue."
+          : "Unauthorized: missing or invalid request token.",
+        tokenExpired: Boolean(tokenCheck.expired),
+      },
+      { status: 401 }
+    );
+  }
 
-export async function POST(request: Request): Promise<NextResponse> {
-  const rate = analyzeRateLimiter.check(getClientIp(request.headers));
+  const clientIp = getClientIp(request.headers);
+  const rate = analyzeRateLimiter.check(clientIp);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: "Too many requests. Please try again in a moment." },
@@ -190,6 +200,16 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   const record = body as Record<string, unknown>;
+  const turnstileToken =
+    typeof record.turnstileToken === "string" ? record.turnstileToken : undefined;
+  const turnstile = await verifyTurnstileToken(turnstileToken, clientIp);
+  if (!turnstile.ok) {
+    return NextResponse.json(
+      { error: turnstile.error ?? "Human verification failed." },
+      { status: 403 }
+    );
+  }
+
   if (typeof record.html === "string") {
     const baseUrl = typeof record.baseUrl === "string" ? record.baseUrl : "";
     return handleHtmlAnalyze(record.html, baseUrl);

@@ -40,6 +40,7 @@ import { LegalModal, type LegalDocType } from "./LegalModal";
 import { MetaEditor } from "./MetaEditor";
 import { OgImageBuilder } from "./OgImageBuilder";
 import { PlatformPreviews } from "./PlatformPreviews";
+import { TurnstileWidget } from "./TurnstileWidget";
 import { UnfurlLogo } from "./UnfurlLogo";
 
 const GITHUB_URL = "https://github.com/Drinergy/unfurl";
@@ -70,7 +71,17 @@ function getHostnameLabel(raw: string): string {
   }
 }
 
-export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string }) {
+interface UnfurlWorkspaceProps {
+  initialUrlParam?: string;
+  analyzeToken: string;
+  turnstileSiteKey?: string;
+}
+
+export function UnfurlWorkspace({
+  initialUrlParam,
+  analyzeToken,
+  turnstileSiteKey = "",
+}: UnfurlWorkspaceProps) {
   const hasInitialUrl = Boolean(initialUrlParam && initialUrlParam.trim());
   const [inputMode, setInputMode] = useState<"url" | "html">("url");
   const [urlInput, setUrlInput] = useState(
@@ -79,9 +90,14 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
   const [rawHtmlInput, setRawHtmlInput] = useState("");
   const [loading, setLoading] = useState(hasInitialUrl);
   const [initialPending, setInitialPending] = useState(hasInitialUrl);
-  const [errorState, setErrorState] = useState<{ message: string; suggestRawHtml: boolean } | null>(
-    null
-  );
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const initialTriggeredRef = useRef(false);
+  const [errorState, setErrorState] = useState<{
+    message: string;
+    suggestRawHtml: boolean;
+    tokenExpired?: boolean;
+  } | null>(null);
 
   const [activeSource, setActiveSource] = useState<string>(
     hasInitialUrl ? initialUrlParam!.trim() : DEFAULT_SAMPLE_RESPONSE.finalUrl
@@ -141,116 +157,194 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
     });
   }
 
-  const analyzeUrl = useCallback(async (targetUrl: string, syncQuery = true) => {
-    const trimmed = targetUrl.trim();
-    if (!trimmed) {
-      setErrorState({ message: "Please enter a URL to inspect.", suggestRawHtml: false });
-      return;
-    }
-
-    setLoading(true);
-    setErrorState(null);
-
-    try {
-      const res = await fetch("/api/v1/analyze", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: trimmed }),
-      });
-
-      const data = (await res.json()) as AnalyzeResponse & {
-        error?: string;
-        suggestRawHtml?: boolean;
-      };
-
-      if (!res.ok) {
-        setErrorState({
-          message: data.error || "Could not analyze that URL.",
-          suggestRawHtml: Boolean(data.suggestRawHtml),
-        });
+  const analyzeUrl = useCallback(
+    async (targetUrl: string, syncQuery = true, overrideTurnstileToken?: string | null) => {
+      const trimmed = targetUrl.trim();
+      if (!trimmed) {
+        setErrorState({ message: "Please enter a URL to inspect.", suggestRawHtml: false });
         return;
       }
 
-      setBaselineMeta(data.meta);
-      setMeta(data.meta);
-      setImageHealth(data.imageHealth);
-      setLlmsTxt(data.llmsTxt);
-      setUrlInput(data.finalUrl);
-      setActiveSource(data.finalUrl);
-      setIsSample(false);
-      setQuickFixFeedback(null);
-      setRevealKey((k) => k + 1);
-
-      if (syncQuery && typeof window !== "undefined") {
-        const nextUrl = new URL(window.location.href);
-        nextUrl.searchParams.set("url", data.finalUrl);
-        window.history.replaceState({}, "", nextUrl.toString());
-      }
-    } catch {
-      setErrorState({
-        message: "Network error while analyzing URL. Please try again.",
-        suggestRawHtml: false,
-      });
-    } finally {
-      setLoading(false);
-      setInitialPending(false);
-    }
-  }, []);
-
-  const analyzeRawHtml = useCallback(async (html: string) => {
-    if (!html.trim()) {
-      setErrorState({
-        message: "Paste your page's <head> or full HTML markup first.",
-        suggestRawHtml: false,
-      });
-      return;
-    }
-
-    setLoading(true);
-    setErrorState(null);
-
-    try {
-      const res = await fetch("/api/v1/analyze", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ html }),
-      });
-
-      const data = (await res.json()) as AnalyzeResponse & { error?: string };
-      if (!res.ok) {
+      const activeTurnstile = overrideTurnstileToken ?? turnstileToken;
+      if (turnstileSiteKey && !activeTurnstile) {
         setErrorState({
-          message: data.error || "Could not parse the provided HTML.",
+          message: "Please wait for human verification to complete, then click Unfurl.",
           suggestRawHtml: false,
         });
         return;
       }
 
-      setBaselineMeta(data.meta);
-      setMeta(data.meta);
-      setImageHealth(data.imageHealth);
-      setLlmsTxt(undefined);
-      setActiveSource(data.finalUrl || "Raw HTML");
-      setIsSample(false);
-      setQuickFixFeedback(null);
-      setRevealKey((k) => k + 1);
-    } catch {
-      setErrorState({
-        message: "Failed to parse raw HTML. Please try again.",
-        suggestRawHtml: false,
-      });
-    } finally {
-      setLoading(false);
-      setInitialPending(false);
-    }
-  }, []);
+      setLoading(true);
+      setErrorState(null);
+
+      try {
+        const res = await fetch("/api/v1/analyze", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-unfurl-token": analyzeToken,
+          },
+          body: JSON.stringify({
+            url: trimmed,
+            ...(activeTurnstile ? { turnstileToken: activeTurnstile } : {}),
+          }),
+        });
+
+        const data = (await res.json()) as AnalyzeResponse & {
+          error?: string;
+          suggestRawHtml?: boolean;
+          tokenExpired?: boolean;
+        };
+
+        if (!res.ok) {
+          setErrorState({
+            message: data.error || "Could not analyze that URL.",
+            suggestRawHtml: Boolean(data.suggestRawHtml),
+            tokenExpired: Boolean(data.tokenExpired),
+          });
+          return;
+        }
+
+        setBaselineMeta(data.meta);
+        setMeta(data.meta);
+        setImageHealth(data.imageHealth);
+        setLlmsTxt(data.llmsTxt);
+        setUrlInput(data.finalUrl);
+        setActiveSource(data.finalUrl);
+        setIsSample(false);
+        setQuickFixFeedback(null);
+        setRevealKey((k) => k + 1);
+
+        if (syncQuery && typeof window !== "undefined") {
+          const nextUrl = new URL(window.location.href);
+          nextUrl.searchParams.set("url", data.finalUrl);
+          window.history.replaceState({}, "", nextUrl.toString());
+        }
+      } catch {
+        setErrorState({
+          message: "Network error while analyzing URL. Please try again.",
+          suggestRawHtml: false,
+        });
+      } finally {
+        setLoading(false);
+        setInitialPending(false);
+        if (turnstileSiteKey) {
+          setTurnstileResetKey((k) => k + 1);
+        }
+      }
+    },
+    [analyzeToken, turnstileSiteKey, turnstileToken]
+  );
+
+  const analyzeRawHtml = useCallback(
+    async (html: string) => {
+      if (!html.trim()) {
+        setErrorState({
+          message: "Paste your page's <head> or full HTML markup first.",
+          suggestRawHtml: false,
+        });
+        return;
+      }
+
+      if (turnstileSiteKey && !turnstileToken) {
+        setErrorState({
+          message: "Please wait for human verification to complete, then try again.",
+          suggestRawHtml: false,
+        });
+        return;
+      }
+
+      setLoading(true);
+      setErrorState(null);
+
+      try {
+        const res = await fetch("/api/v1/analyze", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-unfurl-token": analyzeToken,
+          },
+          body: JSON.stringify({
+            html,
+            ...(turnstileToken ? { turnstileToken } : {}),
+          }),
+        });
+
+        const data = (await res.json()) as AnalyzeResponse & {
+          error?: string;
+          tokenExpired?: boolean;
+        };
+        if (!res.ok) {
+          setErrorState({
+            message: data.error || "Could not parse the provided HTML.",
+            suggestRawHtml: false,
+            tokenExpired: Boolean(data.tokenExpired),
+          });
+          return;
+        }
+
+        setBaselineMeta(data.meta);
+        setMeta(data.meta);
+        setImageHealth(data.imageHealth);
+        setLlmsTxt(undefined);
+        setActiveSource(data.finalUrl || "Raw HTML");
+        setIsSample(false);
+        setQuickFixFeedback(null);
+        setRevealKey((k) => k + 1);
+      } catch {
+        setErrorState({
+          message: "Failed to parse raw HTML. Please try again.",
+          suggestRawHtml: false,
+        });
+      } finally {
+        setLoading(false);
+        setInitialPending(false);
+        if (turnstileSiteKey) {
+          setTurnstileResetKey((k) => k + 1);
+        }
+      }
+    },
+    [analyzeToken, turnstileSiteKey, turnstileToken]
+  );
 
   useEffect(() => {
     if (!initialUrlParam || !initialUrlParam.trim()) return;
+    if (initialTriggeredRef.current) return;
+    if (turnstileSiteKey && !turnstileToken) return;
+
+    initialTriggeredRef.current = true;
     const timer = window.setTimeout(() => {
-      void analyzeUrl(initialUrlParam, false);
+      void analyzeUrl(initialUrlParam, false, turnstileToken);
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [initialUrlParam, analyzeUrl]);
+  }, [initialUrlParam, analyzeUrl, turnstileSiteKey, turnstileToken]);
+
+  // Prevent infinite skeleton on /?url=... if Turnstile is blocked by an ad-blocker
+  useEffect(() => {
+    if (!initialPending || !turnstileSiteKey || turnstileToken) return;
+    const fallbackTimer = window.setTimeout(() => {
+      setInitialPending(false);
+      setLoading(false);
+      setErrorState({
+        message:
+          "Human verification could not load (it may be blocked by an ad-blocker). Allow Cloudflare Turnstile or refresh to try again.",
+        suggestRawHtml: false,
+      });
+    }, 8000);
+    return () => window.clearTimeout(fallbackTimer);
+  }, [initialPending, turnstileSiteKey, turnstileToken]);
+
+  const handleTurnstileError = useCallback(() => {
+    if (initialPending) {
+      setInitialPending(false);
+      setLoading(false);
+    }
+    setErrorState({
+      message:
+        "Human verification failed to load (it may be blocked by an ad-blocker). Allow Cloudflare Turnstile or refresh to continue.",
+      suggestRawHtml: false,
+    });
+  }, [initialPending]);
 
   function handleMetaPatch(patch: Partial<UnfurlMetadata>) {
     setMeta((prev) => ({ ...prev, ...patch }));
@@ -510,12 +604,29 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
               </form>
             )}
 
+            <TurnstileWidget
+              siteKey={turnstileSiteKey}
+              theme={darkMode ? "dark" : "light"}
+              resetKey={turnstileResetKey}
+              onToken={setTurnstileToken}
+              onError={handleTurnstileError}
+            />
+
             {errorState && (
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50/80 px-4 py-2.5 text-left text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400">
                 <div className="flex items-center gap-2">
                   <AlertCircle className="h-4 w-4 shrink-0" />
                   <span>{errorState.message}</span>
                 </div>
+                {errorState.tokenExpired && (
+                  <button
+                    type="button"
+                    onClick={() => window.location.reload()}
+                    className="shrink-0 font-medium underline"
+                  >
+                    Refresh session
+                  </button>
+                )}
                 {errorState.suggestRawHtml && inputMode === "url" && (
                   <button
                     type="button"

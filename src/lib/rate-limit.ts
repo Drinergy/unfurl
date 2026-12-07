@@ -70,9 +70,24 @@ export const analyzeRateLimiter = new RateLimiter(30, 60_000);
 export const ogRateLimiter = new RateLimiter(60, 60_000);
 
 export function getClientIp(headers: Headers): string {
+  // Prefer platform-set trusted headers over client-spoofable leading x-forwarded-for values
+  const vercelForwarded = headers.get("x-vercel-forwarded-for");
+  if (vercelForwarded) {
+    const ip = vercelForwarded.split(",")[0]?.trim();
+    if (ip) return ip;
+  }
+
+  const realIp = headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
+
   const forwarded = headers.get("x-forwarded-for");
   if (forwarded) {
-    return forwarded.split(",")[0]?.trim() || "unknown";
+    const parts = forwarded
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean);
+    if (parts.length > 0) return parts[parts.length - 1];
   }
-  return headers.get("x-real-ip")?.trim() || "unknown";
+
+  return "unknown";
 }
