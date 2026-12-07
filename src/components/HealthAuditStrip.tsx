@@ -39,6 +39,7 @@ interface HealthAuditStripProps {
   audit: AuditResult;
   imageHealth: ImageHealth;
   currentOgImage: string;
+  hasEdits: boolean;
   quickFixFeedback: QuickFixFeedback | null;
   onDismissQuickFix: () => void;
   onViewExportCode: () => void;
@@ -52,6 +53,7 @@ export function HealthAuditStrip({
   audit,
   imageHealth,
   currentOgImage,
+  hasEdits,
   quickFixFeedback,
   onDismissQuickFix,
   onViewExportCode,
@@ -178,15 +180,21 @@ export function HealthAuditStrip({
                 Quick Fix
               </button>
             )}
-            <button
-              type="button"
-              onClick={onViewAiPrompt}
-              title="Generate an AI prompt to fix your OG & GEO tags"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:border-[#09090B] hover:bg-white hover:text-[#09090B] dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:border-zinc-500 dark:hover:text-white"
-            >
-              <Sparkles className="h-3 w-3" />
-              Fix with AI
-            </button>
+            {(hasIssues || hasEdits) && (
+              <button
+                type="button"
+                onClick={onViewAiPrompt}
+                title={
+                  hasIssues
+                    ? "Generate an AI prompt to fix your OG, SEO & GEO tags"
+                    : "Generate an AI prompt to apply your edited metadata"
+                }
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:border-[#09090B] hover:bg-white hover:text-[#09090B] dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:border-zinc-500 dark:hover:text-white"
+              >
+                <Sparkles className="h-3 w-3" />
+                {hasIssues ? "Fix with AI" : "Apply with AI"}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {

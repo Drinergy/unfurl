@@ -116,6 +116,22 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
     [meta, imageHealth, llmsTxt]
   );
 
+  const hasEdits = useMemo(() => {
+    const keys: Array<keyof UnfurlMetadata> = [
+      "title",
+      "description",
+      "ogTitle",
+      "ogDescription",
+      "ogImage",
+      "ogUrl",
+      "canonicalUrl",
+      "ogSiteName",
+      "twitterCard",
+      "twitterSite",
+    ];
+    return keys.some((k) => String(meta[k] ?? "").trim() !== String(baselineMeta[k] ?? "").trim());
+  }, [meta, baselineMeta]);
+
   useEffect(() => {
     const saved = window.localStorage.getItem("unfurl-theme");
     const prefersDark =
@@ -632,6 +648,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
               audit={liveAudit}
               imageHealth={imageHealth}
               currentOgImage={meta.ogImage}
+              hasEdits={hasEdits}
               quickFixFeedback={quickFixFeedback}
               onDismissQuickFix={() => setQuickFixFeedback(null)}
               onViewExportCode={handleViewExportCode}
