@@ -4,12 +4,13 @@ export const ANALYZE_TOKEN_HEADER = "x-unfurl-token";
 export const ANALYZE_TOKEN_TTL_MS = 15 * 60 * 1000; // 15 minutes
 const CLOCK_SKEW_TOLERANCE_MS = 30_000;
 const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+const EPHEMERAL_FALLBACK_SECRET = crypto.randomBytes(32).toString("hex");
 
 function getTokenSecret(): string {
   return (
     process.env.UNFURL_TOKEN_SECRET ||
     process.env.VERCEL_DEPLOYMENT_ID ||
-    "unfurl-local-dev-token-secret"
+    EPHEMERAL_FALLBACK_SECRET
   );
 }
 

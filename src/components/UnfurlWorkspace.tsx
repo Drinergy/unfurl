@@ -319,6 +319,33 @@ export function UnfurlWorkspace({
     return () => window.clearTimeout(timer);
   }, [initialUrlParam, analyzeUrl, turnstileSiteKey, turnstileToken]);
 
+  // Prevent infinite skeleton on /?url=... if Turnstile is blocked by an ad-blocker
+  useEffect(() => {
+    if (!initialPending || !turnstileSiteKey || turnstileToken) return;
+    const fallbackTimer = window.setTimeout(() => {
+      setInitialPending(false);
+      setLoading(false);
+      setErrorState({
+        message:
+          "Human verification could not load (it may be blocked by an ad-blocker). Allow Cloudflare Turnstile or refresh to try again.",
+        suggestRawHtml: false,
+      });
+    }, 8000);
+    return () => window.clearTimeout(fallbackTimer);
+  }, [initialPending, turnstileSiteKey, turnstileToken]);
+
+  const handleTurnstileError = useCallback(() => {
+    if (initialPending) {
+      setInitialPending(false);
+      setLoading(false);
+    }
+    setErrorState({
+      message:
+        "Human verification failed to load (it may be blocked by an ad-blocker). Allow Cloudflare Turnstile or refresh to continue.",
+      suggestRawHtml: false,
+    });
+  }, [initialPending]);
+
   function handleMetaPatch(patch: Partial<UnfurlMetadata>) {
     setMeta((prev) => ({ ...prev, ...patch }));
   }
@@ -582,6 +609,7 @@ export function UnfurlWorkspace({
               theme={darkMode ? "dark" : "light"}
               resetKey={turnstileResetKey}
               onToken={setTurnstileToken}
+              onError={handleTurnstileError}
             />
 
             {errorState && (
