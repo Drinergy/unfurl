@@ -167,6 +167,12 @@ const PROMPT_DIFF_FIELDS: Array<{ key: keyof UnfurlMetadata; label: string }> = 
   { key: "twitterSite", label: "twitter:site" },
 ];
 
+export function hasMetadataChanges(meta: UnfurlMetadata, baselineMeta: UnfurlMetadata): boolean {
+  return PROMPT_DIFF_FIELDS.some(
+    ({ key }) => String(meta[key] ?? "").trim() !== String(baselineMeta[key] ?? "").trim()
+  );
+}
+
 function buildJsonLdTemplate(meta: UnfurlMetadata, targetUrl: string): string {
   const name = meta.ogSiteName.trim() || meta.ogTitle.trim() || meta.title.trim() || "Site Name";
   const description = meta.ogDescription.trim() || meta.description.trim();

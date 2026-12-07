@@ -21,6 +21,7 @@ import {
   Sun,
 } from "lucide-react";
 import { applyQuickFixes, auditMetadata } from "@/lib/audit";
+import { hasMetadataChanges } from "@/lib/exporters";
 import { DEFAULT_OG_STATE } from "@/lib/og";
 import { DEFAULT_SAMPLE_RESPONSE, SAMPLE_CHIPS } from "@/lib/sample-fixture";
 import type {
@@ -116,21 +117,10 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
     [meta, imageHealth, llmsTxt]
   );
 
-  const hasEdits = useMemo(() => {
-    const keys: Array<keyof UnfurlMetadata> = [
-      "title",
-      "description",
-      "ogTitle",
-      "ogDescription",
-      "ogImage",
-      "ogUrl",
-      "canonicalUrl",
-      "ogSiteName",
-      "twitterCard",
-      "twitterSite",
-    ];
-    return keys.some((k) => String(meta[k] ?? "").trim() !== String(baselineMeta[k] ?? "").trim());
-  }, [meta, baselineMeta]);
+  const hasEdits = useMemo(
+    () => hasMetadataChanges(meta, baselineMeta),
+    [meta, baselineMeta]
+  );
 
   useEffect(() => {
     const saved = window.localStorage.getItem("unfurl-theme");
