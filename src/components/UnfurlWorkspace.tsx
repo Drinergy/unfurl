@@ -21,6 +21,7 @@ import {
   Sun,
 } from "lucide-react";
 import { applyQuickFixes, auditMetadata } from "@/lib/audit";
+import { hasMetadataChanges } from "@/lib/exporters";
 import { DEFAULT_OG_STATE } from "@/lib/og";
 import { DEFAULT_SAMPLE_RESPONSE, SAMPLE_CHIPS } from "@/lib/sample-fixture";
 import type {
@@ -114,6 +115,11 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
   const liveAudit = useMemo(
     () => auditMetadata(meta, imageHealth, llmsTxt),
     [meta, imageHealth, llmsTxt]
+  );
+
+  const hasEdits = useMemo(
+    () => hasMetadataChanges(meta, baselineMeta),
+    [meta, baselineMeta]
   );
 
   useEffect(() => {
@@ -632,6 +638,7 @@ export function UnfurlWorkspace({ initialUrlParam }: { initialUrlParam?: string 
               audit={liveAudit}
               imageHealth={imageHealth}
               currentOgImage={meta.ogImage}
+              hasEdits={hasEdits}
               quickFixFeedback={quickFixFeedback}
               onDismissQuickFix={() => setQuickFixFeedback(null)}
               onViewExportCode={handleViewExportCode}
