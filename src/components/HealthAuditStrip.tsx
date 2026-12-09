@@ -62,11 +62,10 @@ export function HealthAuditStrip({
   onFixMissing,
   onFocusField,
 }: HealthAuditStripProps) {
-  const [expanded, setExpanded] = useState(false);
-  const [filter, setFilter] = useState<AuditFilter>("issues");
-
   const issueCount = audit.counts.error + audit.counts.warn;
   const hasIssues = issueCount > 0;
+  const [expanded, setExpanded] = useState(hasIssues);
+  const [filter, setFilter] = useState<AuditFilter>("issues");
 
   // If user is on "issues" tab but everything now passes, fall back cleanly to "pass"
   const activeFilter: AuditFilter = filter === "issues" && !hasIssues ? "pass" : filter;
