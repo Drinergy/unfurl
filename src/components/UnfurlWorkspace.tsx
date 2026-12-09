@@ -755,6 +755,7 @@ export function UnfurlWorkspace({
           {/* Left Column (40% = 5/12): Audit, Editor & OG Builder */}
           <div className="space-y-4 lg:col-span-5">
             <HealthAuditStrip
+              key={revealKey}
               audit={liveAudit}
               imageHealth={imageHealth}
               currentOgImage={meta.ogImage}
